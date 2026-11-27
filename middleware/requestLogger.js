@@ -52,6 +52,7 @@ async function requestLogger(req, res, next) {
   try {
     await writeLine(line);
   } catch {
+    req.logFailed = true;
     const reason = await describeLogProblem();
     console.error(`Не удалось записать в журнал. ${reason}`);
   }

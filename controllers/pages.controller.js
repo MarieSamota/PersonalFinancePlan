@@ -114,6 +114,9 @@ async function addSubmit(req, res) {
   } else if (date !== "" && !isDateInRange(date)) {
     errors.push(`Год даты должен отличаться от текущего не более чем на ${MAX_YEARS} лет`);
   }
+  if (req.logFailed) {
+    errors.push("Добавление невозможно из-за проблем с доступом к файлу логов");
+  }
 
   if (errors.length > 0) {
     return res.status(400).render("add", {

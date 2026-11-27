@@ -274,7 +274,8 @@ h1 {
   color: #9b2c21;
   border-radius: 6px;
   margin: 0 0 16px;
-  padding: 10px 14px 10px 32px;
+  padding: 10px 14px;
+  list-style: none;
 }
 
 .log {
