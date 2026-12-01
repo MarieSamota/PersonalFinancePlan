@@ -1,98 +1,208 @@
-@baseUrl = http://localhost:3000
+@baseUrl = http://localhost:3000/api/v1
+@auth = auth=1
 
-### 
-GET {{baseUrl}}/transactions
+### Список транзакций
+GET {{baseUrl}}/transactions?{{auth}}
 
-### 
-GET {{baseUrl}}/transactions?type=expense
+### Расходы, от больших к меньшим
+GET {{baseUrl}}/transactions?{{auth}}&type=expense&sort=amount&order=desc
 
-### 
-GET {{baseUrl}}/transactions?category=Продукты
+### Поиск по категории и описанию
+GET {{baseUrl}}/transactions?{{auth}}&search=билет
 
-###
-GET {{baseUrl}}/transactions/1
+### Одна транзакция
+GET {{baseUrl}}/transactions/1?{{auth}}
 
-### 
-GET {{baseUrl}}/transactions/999
-
-###
-GET {{baseUrl}}/transactions/abc
-
-### 
-POST {{baseUrl}}/transactions
+### Создание транзакции
+# @name createTransaction
+POST {{baseUrl}}/transactions?{{auth}}
 Content-Type: application/json
 
 {
   "amount": 3500,
   "type": "expense",
   "category": "Кафе",
-  "date": "2026-09-02",
+  "date": "2026-11-20",
   "description": "Обед с другом"
 }
 
-### 
+### Полная замена (description сбросится в "")
+PUT {{baseUrl}}/transactions/{{createTransaction.response.body.id}}?{{auth}}
 Content-Type: application/json
 
 {
-  "amount": 100000,
-  "type": "income",
-  "category": "Зарплата"
+  "amount": 4000,
+  "type": "expense",
+  "category": "Кафе",
+  "date": "2026-11-20",
+  "version": 1
 }
 
-### 
-POST {{baseUrl}}/transactions
+### Частичное изменение
+PATCH {{baseUrl}}/transactions/{{createTransaction.response.body.id}}?{{auth}}
 Content-Type: application/json
 
 {
+  "description": "Ужин",
+  "version": 2
+}
+
+### 409 – устаревшая версия
+PATCH {{baseUrl}}/transactions/{{createTransaction.response.body.id}}?{{auth}}
+Content-Type: application/json
+
+{
+  "amount": 100,
+  "version": 2
+}
+
+### Удаление
+DELETE {{baseUrl}}/transactions/{{createTransaction.response.body.id}}?{{auth}}
+
+### 404 – повторное удаление
+DELETE {{baseUrl}}/transactions/{{createTransaction.response.body.id}}?{{auth}}
+
+### 400 – ошибки в полях
+POST {{baseUrl}}/transactions?{{auth}}
+Content-Type: application/json
+
+{
+  "amount": -5,
   "type": "salary",
-  "category": ""
+  "category": "",
+  "date": "2026-02-30"
 }
 
-### 
-POST {{baseUrl}}/transactions
+### 400 – сломанный JSON
+POST {{baseUrl}}/transactions?{{auth}}
 Content-Type: application/json
 
 {
   "amount": 500,
 }
 
-### 
-PUT {{baseUrl}}/transactions/2
+### 400 – пустой PATCH
+PATCH {{baseUrl}}/transactions/1?{{auth}}
 Content-Type: application/json
 
 {
-  "amount": 45,
-  "type": "expense",
-  "category": "Продукты",
-  "date": "2026-09-03",
-  "description": "Магазин у дома"
+  "version": 1
 }
 
-### 
-PUT {{baseUrl}}/transactions/999
+### 400 – неверный id
+GET {{baseUrl}}/transactions/abc?{{auth}}
+
+### 400 – неверные параметры
+GET {{baseUrl}}/transactions?{{auth}}&sort=password&page=2
+
+### 404 – нет такой транзакции
+GET {{baseUrl}}/transactions/999?{{auth}}
+
+### 401 – без авторизации
+GET {{baseUrl}}/transactions
+
+### 405 – метод не поддерживается
+POST {{baseUrl}}/transactions/1?{{auth}}
+
+### Бюджеты за месяц
+GET {{baseUrl}}/budgets?{{auth}}&month=2026-11
+
+### Создание бюджета
+# @name createBudget
+POST {{baseUrl}}/budgets?{{auth}}
 Content-Type: application/json
 
 {
-  "amount": 10,
-  "type": "income",
-  "category": "Прочее"
+  "category": "Кафе",
+  "limitAmount": 100,
+  "month": "2026-11"
 }
 
-### 
-PUT {{baseUrl}}/transactions/2
+### 409 – такой бюджет уже есть (регистр не важен)
+POST {{baseUrl}}/budgets?{{auth}}
 Content-Type: application/json
 
 {
-  "amount": -5,
-  "type": "expense",
-  "category": "Продукты"
+  "category": "кафе",
+  "limitAmount": 50,
+  "month": "2026-11"
 }
 
-### 
-DELETE {{baseUrl}}/transactions/3
+### Полная замена бюджета
+PUT {{baseUrl}}/budgets/{{createBudget.response.body.id}}?{{auth}}
+Content-Type: application/json
 
-### (повторный)
-DELETE {{baseUrl}}/transactions/3
+{
+  "category": "Кафе и рестораны",
+  "limitAmount": 150,
+  "month": "2026-11",
+  "version": 1
+}
 
-### 
-GET {{baseUrl}}/
+### Частичное изменение бюджета
+PATCH {{baseUrl}}/budgets/{{createBudget.response.body.id}}?{{auth}}
+Content-Type: application/json
+
+{
+  "limitAmount": 120.5,
+  "version": 2
+}
+
+### Удаление бюджета
+DELETE {{baseUrl}}/budgets/{{createBudget.response.body.id}}?{{auth}}
+
+### Список целей
+GET {{baseUrl}}/goals?{{auth}}&sort=savedAmount&order=desc
+
+### Создание цели
+# @name createGoal
+POST {{baseUrl}}/goals?{{auth}}
+Content-Type: application/json
+
+{
+  "title": "Велосипед",
+  "targetAmount": 900,
+  "savedAmount": 150,
+  "deadline": "2027-05-01"
+}
+
+### 400 – накоплено больше цели
+POST {{baseUrl}}/goals?{{auth}}
+Content-Type: application/json
+
+{
+  "title": "Велосипед",
+  "targetAmount": 900,
+  "savedAmount": 1000
+}
+
+### Полная замена цели (savedAmount и deadline сбросятся)
+PUT {{baseUrl}}/goals/{{createGoal.response.body.id}}?{{auth}}
+Content-Type: application/json
+
+{
+  "title": "Велосипед",
+  "targetAmount": 1000,
+  "version": 1
+}
+
+### Частичное изменение цели
+PATCH {{baseUrl}}/goals/{{createGoal.response.body.id}}?{{auth}}
+Content-Type: application/json
+
+{
+  "savedAmount": 300,
+  "version": 2
+}
+
+### 400 – цель меньше уже накопленного (сравнение с базой)
+PATCH {{baseUrl}}/goals/{{createGoal.response.body.id}}?{{auth}}
+Content-Type: application/json
+
+{
+  "targetAmount": 200,
+  "version": 3
+}
+
+### Удаление цели
+DELETE {{baseUrl}}/goals/{{createGoal.response.body.id}}?{{auth}}

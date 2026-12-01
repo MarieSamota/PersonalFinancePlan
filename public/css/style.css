@@ -315,3 +315,240 @@ h1 {
 .site-footer p {
   margin: 0;
 }
+
+.site-header nav a.active {
+  color: #fff;
+  font-weight: 600;
+}
+
+.site-header .user {
+  margin-left: auto;
+  color: #fff;
+  font-size: 14px;
+}
+
+.page-top.between {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.center-actions {
+  justify-content: center;
+}
+
+.btn-outline {
+  background: #fff;
+  color: var(--accent);
+}
+
+.btn-outline:hover {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.btn-danger {
+  background: #fff;
+  color: var(--expense);
+  border-color: var(--expense);
+}
+
+.btn-danger:hover {
+  background: #fdecea;
+  border-color: var(--expense);
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline input {
+  width: 130px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.app .btn,
+.app input,
+.app select {
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.app .field input[type="text"],
+.app .field input[type="date"],
+.app .field input[type="month"],
+.app .field select,
+.app .inline input {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+}
+
+.app .inline input {
+  width: 170px;
+}
+
+.patches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app .actions {
+  align-items: flex-end;
+}
+
+.actions-end {
+  margin-left: auto;
+}
+
+.app .field input:focus,
+.app .field select:focus,
+.app .inline input:focus {
+  outline: 2px solid #b7d1ea;
+  border-color: var(--accent);
+}
+
+.app button:disabled,
+.app input:disabled,
+.app .actions a.disabled {
+  pointer-events: none;
+  opacity: 0.5;
+  cursor: default;
+}
+
+main.app {
+  position: relative;
+}
+
+.toasts {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+  max-width: calc(100% - 32px);
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 76px;
+  padding: 16px 36px 20px 16px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 15px;
+  color: var(--text);
+  box-shadow: 0 4px 16px rgba(31, 41, 51, 0.16);
+}
+
+.toast-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toast.ok .toast-icon {
+  background: var(--income);
+}
+
+.toast.error .toast-icon {
+  background: var(--expense);
+}
+
+.toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-timer {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.toast .btn-back {
+  margin-top: 8px;
+}
+
+.toast-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.toast-close:hover {
+  color: var(--text);
+}
+
+.toast-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  opacity: 0.35;
+  transform-origin: left;
+  animation: toast-bar linear forwards;
+}
+
+.toast.ok .toast-bar {
+  background: var(--income);
+}
+
+.toast.error .toast-bar {
+  background: var(--expense);
+}
+
+@keyframes toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

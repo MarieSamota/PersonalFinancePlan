@@ -1,9 +1,16 @@
 require("dotenv").config();
 const express = require("express");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./docs/swagger");
 const transactionsRoutes = require("./routes/transactions.routes");
+const budgetsRoutes = require("./routes/budgets.routes");
+const goalsRoutes = require("./routes/goals.routes");
 const pagesRoutes = require("./routes/pages.routes");
+const appRoutes = require("./routes/app.routes");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 const requestLogger = require("./middleware/requestLogger");
+const apiAuth = require("./middleware/apiAuth");
+const requireLog = require("./middleware/requireLog");
 
 const app = express();
 
@@ -27,7 +34,14 @@ app.use(requestLogger);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/transactions", transactionsRoutes);
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+app.use("/api", apiAuth, requireLog);
+app.use("/api/v1/transactions", transactionsRoutes);
+app.use("/api/v1/budgets", budgetsRoutes);
+app.use("/api/v1/goals", goalsRoutes);
+
+app.use("/app", appRoutes);
 app.use("/", pagesRoutes);
 
 app.use(notFound);

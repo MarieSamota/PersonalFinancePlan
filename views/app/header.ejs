@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= title %> – Финансовый план</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <span class="brand">Финансовый план</span>
+        <% if (locals.user) { %>
+          <nav>
+            <% Object.keys(resources).forEach(function (key) { %>
+              <a class="<%= key === resource ? 'active' : '' %>" href="/app/<%= key %><%= auth %>"><%= resources[key].title %></a>
+            <% }); %>
+          </nav>
+          <span class="user"><%= user.name %></span>
+        <% } %>
+      </div>
+    </header>
+    <main class="container app">
+      <div class="toasts" id="toasts"></div>

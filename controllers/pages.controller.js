@@ -5,6 +5,7 @@ const {
   describeLogProblem,
   takeDeletedNotice,
 } = require("../middleware/requestLogger");
+const { today } = require("../utils/dates");
 
 const { Transaction } = db;
 
@@ -130,7 +131,7 @@ async function addSubmit(req, res) {
     amount,
     type,
     category,
-    date: date || new Date().toISOString().slice(0, 10),
+    date: date || today(),
     description,
     isRecurring,
   });

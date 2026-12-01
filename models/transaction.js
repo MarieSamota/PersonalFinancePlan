@@ -1,29 +1,38 @@
 "use strict";
 const { Model } = require("sequelize");
+const toOrderedJSON = require("../utils/toOrderedJSON");
+
 module.exports = (sequelize, DataTypes) => {
   class Transaction extends Model {
-    /**
-     * Helper method for defining associations.
-     * This method is not a part of Sequelize lifecycle.
-     * The `models/index` file will call this method automatically.
-     */
-    static associate(models) {
-      // define association here
+    toJSON() {
+      return toOrderedJSON(this);
     }
   }
+
   Transaction.init(
     {
-      amount: DataTypes.DECIMAL,
+      amount: {
+        type: DataTypes.DECIMAL,
+        get() {
+          const value = this.getDataValue("amount");
+          return value == null ? value : Number(value);
+        },
+      },
       type: DataTypes.STRING,
       category: DataTypes.STRING,
       date: DataTypes.DATEONLY,
       description: DataTypes.STRING,
       isRecurring: DataTypes.BOOLEAN,
+      version: {
+        type: DataTypes.INTEGER,
+        defaultValue: 1,
+      },
     },
     {
       sequelize,
       modelName: "Transaction",
     },
   );
+
   return Transaction;
 };
