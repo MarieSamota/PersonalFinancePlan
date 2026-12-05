@@ -335,7 +335,7 @@ h1 {
   flex: none;
 }
 
-.info-row span:last-child {
+.info-row > span:last-child {
   min-width: 0;
   text-align: right;
   overflow-wrap: anywhere;
@@ -457,6 +457,111 @@ h1 {
   color: var(--muted);
 }
 
+.section-title {
+  margin: 26px 0 12px;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface2);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+
+.goal + .goal {
+  margin-top: 16px;
+}
+
+.goal-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.goal-title {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.goal-sum {
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.bar {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface2);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink);
+}
+
+.goal-note {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.info-row .budget-name {
+  min-width: 0;
+  font-weight: 800;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.info-row .budget-value {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+.budget-value b {
+  min-width: 5em;
+  text-align: right;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chip {
+  background: none;
+  color: var(--ink);
+  border: 2px solid var(--surface2);
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--surface2);
+}
+
+.chip.active {
+  background: var(--fog);
+  border-color: var(--fog);
+}
+
 @media (max-width: 1039px) {
   .user {
     order: 2;
@@ -494,5 +599,11 @@ h1 {
 
   .chev {
     display: none;
+  }
+
+  .info-row .budget-value {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
   }
 }

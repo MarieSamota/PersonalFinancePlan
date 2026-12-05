@@ -15,6 +15,11 @@ export function formatDate(value) {
   return `${day}.${month}.${year}`
 }
 
+export function formatMonth(value) {
+  const [year, month] = value.split('-')
+  return `${month}.${year}`
+}
+
 const CATEGORY_TILES = {
   Поступления: 'sage',
   Продукты: 'moss',

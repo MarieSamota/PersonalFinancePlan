@@ -1,11 +1,21 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import useApi from '../hooks/useApi.js'
 import RequestState from '../components/RequestState.jsx'
 import { categoryMark, categoryTile, formatDate, signedAmount } from '../format.js'
 
-function TransactionList({ transactions }) {
+const FILTERS = [
+  ['', 'Все'],
+  ['income', 'Доходы'],
+  ['expense', 'Расходы'],
+]
+
+function TransactionList({ transactions, filtered }) {
   if (transactions.length === 0) {
-    return <p className="card muted">Транзакций пока нет.</p>
+    return (
+      <p className="card muted">
+        {filtered ? 'Транзакций этого типа нет.' : 'Транзакций пока нет.'}
+      </p>
+    )
   }
 
   return (
@@ -31,19 +41,38 @@ function TransactionList({ transactions }) {
 }
 
 function Catalog() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const param = searchParams.get('type')
+  const type = param === 'income' || param === 'expense' ? param : ''
   const { data, error, loading, reload } = useApi(
-    '/transactions?sort=date&order=desc',
+    `/transactions?sort=date&order=desc${type ? `&type=${type}` : ''}`,
   )
+
+  function selectType(value) {
+    setSearchParams(value ? { type: value } : {})
+  }
 
   return (
     <>
       <div className="page-top">
         <h1>Транзакции</h1>
       </div>
+      <div className="filters">
+        {FILTERS.map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            className={value === type ? 'chip active' : 'chip'}
+            onClick={() => selectType(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {loading || error ? (
         <RequestState loading={loading} error={error} onRetry={reload} />
       ) : (
-        <TransactionList transactions={data} />
+        <TransactionList transactions={data} filtered={type !== ''} />
       )}
     </>
   )
