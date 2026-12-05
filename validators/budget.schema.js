@@ -36,4 +36,9 @@ const query = Joi.object({
   order: fields.order,
 });
 
-module.exports = { create, replace, patch, query };
+const remove = Joi.object({
+  auth: fields.auth,
+  version: fields.queryVersion,
+});
+
+module.exports = { create, replace, patch, query, remove };

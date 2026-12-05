@@ -2,6 +2,7 @@ const { Op } = require("sequelize");
 const db = require("../models/index");
 const HttpError = require("../utils/httpError");
 const { updateWithVersion } = require("../utils/updateWithVersion");
+const removeWithVersion = require("../utils/removeWithVersion");
 const { escapeLike, buildOrder } = require("../utils/query");
 
 const { Transaction } = db;
@@ -67,12 +68,13 @@ async function patch(req, res) {
 }
 
 async function remove(req, res) {
-  const deletedCount = await Transaction.destroy({
-    where: { id: req.recordId },
-  });
-  if (deletedCount === 0) {
-    throw new HttpError(404, NOT_FOUND);
-  }
+  await removeWithVersion(
+    Transaction,
+    "transactions",
+    req.recordId,
+    req.validatedQuery.version,
+    NOT_FOUND,
+  );
   res.status(204).end();
 }
 
