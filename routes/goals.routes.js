@@ -24,6 +24,11 @@ router.param("id", validateId);
  *         targetAmount: { type: number, example: 2500 }
  *         savedAmount: { type: number, example: 800 }
  *         deadline: { type: string, format: date, nullable: true, example: "2027-06-01" }
+ *         ownerId:
+ *           type: integer
+ *           nullable: true
+ *           description: null – общая запись, номер – личная запись этого пользователя
+ *           example: null
  *         version: { type: integer, example: 1 }
  *         createdAt: { type: string, format: date-time }
  *         updatedAt: { type: string, format: date-time }
@@ -56,6 +61,16 @@ router.param("id", validateId);
  *           nullable: true
  *           description: ГГГГ-ММ-ДД или null, по умолчанию null
  *           example: "2027-05-01"
+ *     GoalCreate:
+ *       allOf:
+ *         - $ref: '#/components/schemas/GoalInput'
+ *         - type: object
+ *           properties:
+ *             personal:
+ *               type: boolean
+ *               default: false
+ *               description: true – личная запись автора запроса; false – общая, её может создать только главный пользователь
+ *               example: false
  *     GoalReplace:
  *       allOf:
  *         - $ref: '#/components/schemas/GoalInput'
@@ -112,7 +127,7 @@ router.param("id", validateId);
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/GoalInput' }
+ *           schema: { $ref: '#/components/schemas/GoalCreate' }
  *     responses:
  *       201:
  *         description: Цель создана
@@ -125,6 +140,7 @@ router.param("id", validateId);
  *             schema: { $ref: '#/components/schemas/Goal' }
  *       400: { $ref: '#/components/responses/BadRequest' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       413: { $ref: '#/components/responses/PayloadTooLarge' }
  *       503: { $ref: '#/components/responses/LogUnavailable' }
  *       500: { $ref: '#/components/responses/ServerError' }
@@ -172,6 +188,7 @@ router
  *             schema: { $ref: '#/components/schemas/Goal' }
  *       400: { $ref: '#/components/responses/BadRequest' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
  *       409: { $ref: '#/components/responses/Conflict' }
  *       413: { $ref: '#/components/responses/PayloadTooLarge' }
@@ -196,6 +213,7 @@ router
  *             schema: { $ref: '#/components/schemas/Goal' }
  *       400: { $ref: '#/components/responses/BadRequest' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
  *       409: { $ref: '#/components/responses/Conflict' }
  *       413: { $ref: '#/components/responses/PayloadTooLarge' }
@@ -211,6 +229,7 @@ router
  *         description: Цель удалена, тело ответа пустое
  *       400: { $ref: '#/components/responses/BadRequest' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
  *       503: { $ref: '#/components/responses/LogUnavailable' }
  *       500: { $ref: '#/components/responses/ServerError' }

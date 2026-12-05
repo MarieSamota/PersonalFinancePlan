@@ -1,5 +1,7 @@
 const root = document.getElementById("app");
 const { resource, page, id } = root.dataset;
+const userId = Number(root.dataset.user);
+const isMain = root.dataset.main === "true";
 const auth = new URLSearchParams(location.search).get("auth");
 const q = `?auth=${auth}`;
 
@@ -24,6 +26,20 @@ function formatMonth(value) {
 
 function addCents(a, b) {
   return Math.round((a + b) * 100) / 100;
+}
+
+function ownerLabel(record) {
+  if (record.ownerId === null) {
+    return "Общий";
+  }
+  return record.ownerId === userId ? "Личный" : `Личный, Пользователь ${record.ownerId}`;
+}
+
+function canEdit(record) {
+  if (record.ownerId === undefined) {
+    return true;
+  }
+  return record.ownerId === null ? isMain : record.ownerId === userId;
 }
 
 const RESOURCES = {
@@ -79,10 +95,15 @@ const RESOURCES = {
       { name: "month", label: "Месяц", type: "month" },
     ],
     title: (b) => b.category,
-    row: (b) => ({ sub: [formatMonth(b.month)], right: formatAmount(b.limitAmount) }),
+    owned: true,
+    row: (b) => ({
+      sub: [formatMonth(b.month), b.ownerId === null ? "" : ownerLabel(b)],
+      right: formatAmount(b.limitAmount),
+    }),
     info: (b) => [
       ["Месяц", formatMonth(b.month)],
       ["Лимит", formatAmount(b.limitAmount)],
+      ["Доступ", ownerLabel(b)],
     ],
     patches: [
       {
@@ -109,18 +130,21 @@ const RESOURCES = {
       { name: "deadline", label: "Срок", type: "date" },
     ],
     title: (g) => g.title,
+    owned: true,
     row: (g) => ({
-      sub: [g.deadline ? `до ${formatDate(g.deadline)}` : "без срока"],
+      sub: [g.deadline ? `до ${formatDate(g.deadline)}` : "без срока", g.ownerId === null ? "" : ownerLabel(g)],
       right: `${formatAmount(g.savedAmount)} / ${formatAmount(g.targetAmount)}`,
     }),
     info: (g) => [
       ["Цель", formatAmount(g.targetAmount)],
       ["Накоплено", formatAmount(g.savedAmount)],
       ["Срок", g.deadline ? formatDate(g.deadline) : "без срока"],
+      ["Доступ", ownerLabel(g)],
     ],
     patches: [
       {
         verb: "пополнить",
+        shared: true,
         input: "Сумма пополнения",
         button: () => "Пополнить",
         body: (g, value) => ({ savedAmount: addCents(g.savedAmount, value) }),
@@ -342,7 +366,9 @@ async function renderItem() {
 }
 
 function drawItem(record) {
-  const patchRows = config.patches.map((patch) => {
+  const editable = canEdit(record);
+  const allowed = config.patches.filter((patch) => editable || (patch.shared && record.ownerId === null));
+  const patchRows = allowed.map((patch) => {
     const controls = [];
     let input = null;
     if (patch.input) {
@@ -372,13 +398,21 @@ function drawItem(record) {
           el("div", { class: "info-row" }, [el("span", { class: "k", text: key }), el("span", { text: value })]),
         ),
       ),
-      el("div", { class: "actions" }, [
-        el("div", { class: "patches" }, patchRows),
-        el("div", { class: "inline actions-end" }, [
-          el("a", { class: "btn btn-outline", href: `/app/${resource}/${record.id}/edit${q}`, text: "Изменить" }),
-          el("button", { class: "btn btn-danger", type: "button", text: "Удалить", onclick: () => sendDelete(record) }),
-        ]),
-      ]),
+      ...(patchRows.length > 0 || editable
+        ? [
+            el("div", { class: "actions" }, [
+              el("div", { class: "patches" }, patchRows),
+              ...(editable
+                ? [
+                    el("div", { class: "inline actions-end" }, [
+                      el("a", { class: "btn btn-outline", href: `/app/${resource}/${record.id}/edit${q}`, text: "Изменить" }),
+                      el("button", { class: "btn btn-danger", type: "button", text: "Удалить", onclick: () => sendDelete(record) }),
+                    ]),
+                  ]
+                : []),
+            ]),
+          ]
+        : []),
     ]),
   );
 }
@@ -417,9 +451,15 @@ async function sendDelete(record) {
   handleFailure(result, "удалить", renderItem);
 }
 
-function buildForm(record) {
+const ACCESS_FIELD = { name: "personal", label: "Доступ", type: "select", options: [["false", "Общий"], ["true", "Личный"]] };
+
+function formFields() {
+  return page === "create" && config.owned && isMain ? [...config.fields, ACCESS_FIELD] : config.fields;
+}
+
+function buildForm(record, fields) {
   const inputs = {};
-  const rows = config.fields.map((field) => {
+  const rows = fields.map((field) => {
     const value = record ? record[field.name] : undefined;
     if (field.type === "checkbox") {
       const box = el("input", { type: "checkbox", name: field.name });
@@ -449,9 +489,9 @@ function buildForm(record) {
   return { rows, inputs };
 }
 
-function collect(inputs) {
+function collect(inputs, fields) {
   const body = {};
-  config.fields.forEach((field) => {
+  fields.forEach((field) => {
     const control = inputs[field.name];
     if (field.type === "checkbox") {
       body[field.name] = control.checked;
@@ -463,6 +503,9 @@ function collect(inputs) {
     }
     body[field.name] = field.type === "amount" ? amountValue(value) : value;
   });
+  if (page === "create" && config.owned) {
+    body.personal = isMain ? body.personal === "true" : true;
+  }
   return body;
 }
 
@@ -483,7 +526,8 @@ async function renderForm() {
     record = result.data;
   }
 
-  const { rows, inputs } = buildForm(record);
+  const fields = formFields();
+  const { rows, inputs } = buildForm(record, fields);
   const errors = el("ul", { class: "errors" });
   errors.hidden = true;
 
@@ -495,7 +539,7 @@ async function renderForm() {
   form.onsubmit = async (event) => {
     event.preventDefault();
     errors.hidden = true;
-    const body = collect(inputs);
+    const body = collect(inputs, fields);
     const result =
       page === "edit"
         ? await api("PUT", `/${record.id}`, { ...body, version: record.version })

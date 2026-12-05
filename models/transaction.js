@@ -12,17 +12,23 @@ module.exports = (sequelize, DataTypes) => {
   Transaction.init(
     {
       amount: {
-        type: DataTypes.DECIMAL,
+        type: DataTypes.DECIMAL(17, 2),
         get() {
           const value = this.getDataValue("amount");
           return value == null ? value : Number(value);
         },
       },
-      type: DataTypes.STRING,
-      category: DataTypes.STRING,
+      type: DataTypes.STRING(7),
+      category: DataTypes.STRING(50),
       date: DataTypes.DATEONLY,
-      description: DataTypes.STRING,
-      isRecurring: DataTypes.BOOLEAN,
+      description: {
+        type: DataTypes.STRING(50),
+        defaultValue: "",
+      },
+      isRecurring: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+      },
       version: {
         type: DataTypes.INTEGER,
         defaultValue: 1,

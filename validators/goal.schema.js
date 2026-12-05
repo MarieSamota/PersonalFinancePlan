@@ -15,16 +15,22 @@ function checkSaved(value, helpers) {
   return value;
 }
 
-const create = Joi.object({
+const required = {
   title: editable.title.required(),
   targetAmount: editable.targetAmount.required(),
   savedAmount: editable.savedAmount.default(0),
   deadline: editable.deadline.default(null),
+};
+
+const create = Joi.object({
+  ...required,
+  personal: fields.boolean.default(false),
 }).custom(checkSaved);
 
-const replace = create.keys({
+const replace = Joi.object({
+  ...required,
   version: fields.version.required(),
-});
+}).custom(checkSaved);
 
 const patch = Joi.object({
   ...editable,

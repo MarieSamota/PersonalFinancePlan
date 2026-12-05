@@ -1,4 +1,4 @@
-const { parseUser } = require("../utils/authUser");
+const { parseUser, makeUser } = require("../utils/authUser");
 
 function apiAuth(req, res, next) {
   const userId = parseUser(req.query.auth);
@@ -9,7 +9,7 @@ function apiAuth(req, res, next) {
     });
   }
 
-  req.user = { id: userId, name: `Пользователь ${userId}` };
+  req.user = makeUser(userId);
   next();
 }
 
