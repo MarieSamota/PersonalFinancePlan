@@ -5,6 +5,7 @@ const {
   updateWithVersion,
   CONFLICT_MESSAGE,
 } = require("../utils/updateWithVersion");
+const removeWithVersion = require("../utils/removeWithVersion");
 const { escapeLike, buildOrder } = require("../utils/query");
 const {
   visibleWhere,
@@ -95,10 +96,13 @@ async function patch(req, res) {
 
 async function remove(req, res) {
   await findEditable(Goal, req.user, req.recordId, NOT_FOUND);
-  const deletedCount = await Goal.destroy({ where: { id: req.recordId } });
-  if (deletedCount === 0) {
-    throw new HttpError(404, NOT_FOUND);
-  }
+  await removeWithVersion(
+    Goal,
+    "goals",
+    req.recordId,
+    req.validatedQuery.version,
+    NOT_FOUND,
+  );
   res.status(204).end();
 }
 

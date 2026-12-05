@@ -2,6 +2,7 @@ const { Op, UniqueConstraintError } = require("sequelize");
 const db = require("../models/index");
 const HttpError = require("../utils/httpError");
 const { updateWithVersion } = require("../utils/updateWithVersion");
+const removeWithVersion = require("../utils/removeWithVersion");
 const { escapeLike, buildOrder } = require("../utils/query");
 const {
   visibleWhere,
@@ -73,10 +74,13 @@ async function patch(req, res) {
 
 async function remove(req, res) {
   await findEditable(Budget, req.user, req.recordId, NOT_FOUND);
-  const deletedCount = await Budget.destroy({ where: { id: req.recordId } });
-  if (deletedCount === 0) {
-    throw new HttpError(404, NOT_FOUND);
-  }
+  await removeWithVersion(
+    Budget,
+    "budgets",
+    req.recordId,
+    req.validatedQuery.version,
+    NOT_FOUND,
+  );
   res.status(204).end();
 }
 

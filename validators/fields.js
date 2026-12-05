@@ -84,6 +84,7 @@ const fields = {
   month: Joi.string().custom(checkMonth),
   boolean: Joi.boolean().strict(),
   version: Joi.number().strict().integer().min(1).max(MAX_INT),
+  queryVersion: Joi.number().integer().min(1).max(MAX_INT),
   search: text,
   order: Joi.string()
     .valid("asc", "desc")

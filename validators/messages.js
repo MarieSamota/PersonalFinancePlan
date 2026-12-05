@@ -29,6 +29,10 @@ const queryMessages = {
   "string.pattern.invert.base": "Параметр {#label} содержит недопустимые символы",
   "date.range": "Год в параметре {#label} должен отличаться от текущего не больше чем на {#years} лет",
   "month.format": "Параметр {#label} должен быть месяцем в формате ГГГГ-ММ",
+  "number.base": "Параметр {#label} должен быть числом",
+  "number.integer": "Параметр {#label} должен быть целым числом",
+  "number.min": "Параметр {#label} не может быть меньше {#limit}",
+  "number.max": "Параметр {#label} не может быть больше {#limit}",
 };
 
 module.exports = { bodyMessages, queryMessages };

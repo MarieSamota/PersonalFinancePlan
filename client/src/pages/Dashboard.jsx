@@ -2,7 +2,7 @@ import { useState } from 'react'
 import useApi from '../hooks/useApi.js'
 import RequestState from '../components/RequestState.jsx'
 import AddForm from '../components/AddForm.jsx'
-import { sendJson } from '../api.js'
+import { getJson, sendJson } from '../api.js'
 import { userName } from '../auth.js'
 import { formatAmount, formatDate, formatMonth } from '../format.js'
 
@@ -33,6 +33,13 @@ const BUDGET_FIELDS = [
   { name: 'month', label: 'Месяц', type: 'month' },
 ]
 
+const GONE = 'Запись уже удалена другим пользователем, список обновлён'
+const CHANGED = 'Пока вы смотрели список, запись изменил другой пользователь. Список обновлён – проверьте и удалите ещё раз'
+
+function VersionTag({ marked, id }) {
+  return marked.has(id) ? <span className="tag version">Есть другая версия</span> : null
+}
+
 function canEdit(record, user) {
   return record.ownerId === null ? user === '1' : String(record.ownerId) === user
 }
@@ -62,7 +69,7 @@ function Summary({ transactions }) {
   )
 }
 
-function GoalList({ goals, user, error, onDelete }) {
+function GoalList({ goals, user, error, onDelete, marked }) {
   if (goals.length === 0) {
     return <p className="card muted">Целей пока нет.</p>
   }
@@ -78,6 +85,7 @@ function GoalList({ goals, user, error, onDelete }) {
               <span className="goal-title">
                 {goal.title}
                 <span className="tag">{ownerLabel(goal.ownerId, user, ['Общая', 'Личная'])}</span>
+                <VersionTag marked={marked} id={goal.id} />
               </span>
               <span className="goal-sum">
                 {formatAmount(goal.savedAmount)} из {formatAmount(goal.targetAmount)}
@@ -103,7 +111,7 @@ function GoalList({ goals, user, error, onDelete }) {
   )
 }
 
-function BudgetList({ budgets, user, error, onDelete }) {
+function BudgetList({ budgets, user, error, onDelete, marked }) {
   if (budgets.length === 0) {
     return <p className="card muted">Бюджетов пока нет.</p>
   }
@@ -118,6 +126,7 @@ function BudgetList({ budgets, user, error, onDelete }) {
             <span className="budget-name">
               {budget.category}
               <span className="tag">{ownerLabel(budget.ownerId, user, ['Общий', 'Личный'])}</span>
+              <VersionTag marked={marked} id={budget.id} />
             </span>
             <span className="budget-value">
               <span className="muted">{formatMonth(budget.month)}</span>
@@ -138,18 +147,45 @@ function BudgetList({ budgets, user, error, onDelete }) {
   )
 }
 
-function Section({ title, path, fields, list, user, renderList }) {
+function Section({ title, noun, titleOf, path, fields, list, user, renderList }) {
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(null)
+  const versions = useApi(`${path}/versions`)
+  const marked = new Set((versions.data ?? []).map((v) => v.recordId))
 
-  async function remove(record) {
-    setError('')
-    try {
-      await sendJson('DELETE', `${path}/${record.id}`)
-    } catch (err) {
-      setError(err.message)
-    }
+  function reloadAll() {
     list.reload()
+    versions.reload()
+  }
+
+  async function askRemove(record) {
+    setError('')
+    let status
+    try {
+      status = await getJson(`${path}/${record.id}/editors`)
+    } catch (err) {
+      setError(err.status === 404 ? GONE : err.message)
+      reloadAll()
+      return
+    }
+    if (status.version !== record.version) {
+      setError(CHANGED)
+      reloadAll()
+      return
+    }
+    setConfirming({ record, editors: status.editors })
+  }
+
+  async function remove() {
+    const { record } = confirming
+    setConfirming(null)
+    try {
+      await sendJson('DELETE', `${path}/${record.id}?version=${record.version}`)
+    } catch (err) {
+      setError(err.status === 404 ? GONE : err.status === 409 ? CHANGED : err.message)
+    }
+    reloadAll()
   }
 
   function added() {
@@ -180,7 +216,31 @@ function Section({ title, path, fields, list, user, renderList }) {
       {list.loading || list.error ? (
         <RequestState loading={list.loading} error={list.error} onRetry={list.reload} />
       ) : (
-        renderList(list.data, error, remove)
+        renderList(list.data, error, askRemove, marked)
+      )}
+      {confirming && (
+        <div className="modal-backdrop">
+          <div className="card modal" role="dialog" aria-modal="true">
+            <h2 className="card-title">
+              Удалить {noun} «{titleOf(confirming.record)}»?
+            </h2>
+            {confirming.editors.length > 0 && (
+              <p className="muted">
+                Сейчас эту запись {confirming.editors.length > 1 ? 'изменяют' : 'изменяет'}{' '}
+                {confirming.editors.map((id) => userName(String(id))).join(', ')}. Несохранённые
+                изменения не попадут в эту запись.
+              </p>
+            )}
+            <div className="actions">
+              <button className="btn btn-danger" type="button" onClick={remove}>
+                Удалить
+              </button>
+              <button className="btn btn-outline" type="button" onClick={() => setConfirming(null)}>
+                Отмена
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   )
@@ -212,23 +272,33 @@ function Dashboard({ user }) {
 
       <Section
         title="Цели"
+        noun="цель"
+        titleOf={(goal) => goal.title}
         path="/goals"
         fields={GOAL_FIELDS}
         list={goals}
         user={user}
-        renderList={(data, error, onDelete) => (
-          <GoalList goals={data} user={user} error={error} onDelete={onDelete} />
+        renderList={(data, error, onDelete, marked) => (
+          <GoalList goals={data} user={user} error={error} onDelete={onDelete} marked={marked} />
         )}
       />
 
       <Section
         title="Бюджеты"
+        noun="бюджет"
+        titleOf={(budget) => budget.category}
         path="/budgets"
         fields={BUDGET_FIELDS}
         list={budgets}
         user={user}
-        renderList={(data, error, onDelete) => (
-          <BudgetList budgets={data} user={user} error={error} onDelete={onDelete} />
+        renderList={(data, error, onDelete, marked) => (
+          <BudgetList
+            budgets={data}
+            user={user}
+            error={error}
+            onDelete={onDelete}
+            marked={marked}
+          />
         )}
       />
     </>

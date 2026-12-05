@@ -4,10 +4,24 @@ const schema = require("../validators/goal.schema");
 const { validateBody, validateQuery } = require("../middleware/validate");
 const validateId = require("../middleware/validateId");
 const methodNotAllowed = require("../middleware/methodNotAllowed");
+const addSyncRoutes = require("./sync.routes");
+const makeSync = require("../controllers/sync.controller");
+const { Goal } = require("../models/index");
 
 const router = express.Router();
 
 router.param("id", validateId);
+
+addSyncRoutes(
+  router,
+  makeSync({
+    Model: Goal,
+    resource: "goals",
+    notFound: "Цель не найдена",
+    owned: true,
+  }),
+  schema.replace,
+);
 
 /**
  * @openapi
@@ -224,6 +238,10 @@ router
  *     summary: Удалить цель
  *     parameters:
  *       - $ref: '#/components/parameters/Id'
+ *       - name: version
+ *         in: query
+ *         description: Версия, которую видел пользователь. Если запись с тех пор изменили, она не удаляется (409)
+ *         schema: { type: integer, minimum: 1, example: 1 }
  *     responses:
  *       204:
  *         description: Цель удалена, тело ответа пустое
@@ -231,6 +249,12 @@ router
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
+ *       409:
+ *         description: Запись изменена после того, как пользователь её открыл
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { error: Запись изменена другим пользователем после того, как вы её открыли. Посмотрите изменения и повторите удаление }
  *       503: { $ref: '#/components/responses/LogUnavailable' }
  *       500: { $ref: '#/components/responses/ServerError' }
  */
@@ -239,7 +263,7 @@ router
   .get(controller.getOne)
   .put(validateBody(schema.replace), controller.replace)
   .patch(validateBody(schema.patch), controller.patch)
-  .delete(controller.remove)
+  .delete(validateQuery(schema.remove), controller.remove)
   .all(methodNotAllowed("GET", "PUT", "PATCH", "DELETE"));
 
 module.exports = router;
