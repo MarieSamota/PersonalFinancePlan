@@ -12,18 +12,18 @@ function totalCents(transactions, type) {
 function Summary({ transactions }) {
   const income = totalCents(transactions, 'income')
   const expense = totalCents(transactions, 'expense')
-  const rows = [
-    ['Доходы', formatAmount(income / 100), 'income'],
-    ['Расходы', formatAmount(expense / 100), 'expense'],
-    ['Остаток', formatAmount((income - expense) / 100), 'amount'],
+  const tiles = [
+    ['Доходы', formatAmount(income / 100), 'sage'],
+    ['Расходы', formatAmount(expense / 100), 'sand'],
+    ['Остаток', formatAmount((income - expense) / 100), 'fog'],
   ]
 
   return (
-    <div className="info-rows">
-      {rows.map(([key, value, className]) => (
-        <div className="info-row" key={key}>
-          <span className="k">{key}</span>
-          <span className={className}>{value}</span>
+    <div className="tiles">
+      {tiles.map(([label, value, color]) => (
+        <div className={`tile ${color}`} key={label}>
+          <div className="tile-label">{label}</div>
+          <div className="tile-value">{value}</div>
         </div>
       ))}
     </div>

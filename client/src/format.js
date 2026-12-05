@@ -14,3 +14,18 @@ export function formatDate(value) {
   const [year, month, day] = value.split('-')
   return `${day}.${month}.${year}`
 }
+
+const CATEGORY_TILES = {
+  Поступления: 'sage',
+  Продукты: 'moss',
+  Транспорт: 'sand',
+  Кафе: 'fog',
+}
+
+export function categoryTile(category) {
+  return CATEGORY_TILES[category] ?? 'stone'
+}
+
+export function categoryMark(category) {
+  return (category ?? '').slice(0, 2)
+}
