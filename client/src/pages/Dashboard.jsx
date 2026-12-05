@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import useApi from '../hooks/useApi.js'
 import RequestState from '../components/RequestState.jsx'
+import AddForm from '../components/AddForm.jsx'
+import { sendJson } from '../api.js'
 import { userName } from '../auth.js'
 import { formatAmount, formatDate, formatMonth } from '../format.js'
 
@@ -15,6 +18,23 @@ function ownerLabel(ownerId, user, [shared, personal]) {
   }
   const owner = String(ownerId)
   return owner === user ? personal : `${personal}, ${userName(owner)}`
+}
+
+const GOAL_FIELDS = [
+  { name: 'title', label: 'Название', type: 'text' },
+  { name: 'targetAmount', label: 'Сколько накопить', type: 'amount' },
+  { name: 'savedAmount', label: 'Уже накоплено', type: 'amount' },
+  { name: 'deadline', label: 'Срок', type: 'date' },
+]
+
+const BUDGET_FIELDS = [
+  { name: 'category', label: 'Категория', type: 'text' },
+  { name: 'limitAmount', label: 'Лимит на месяц', type: 'amount' },
+  { name: 'month', label: 'Месяц', type: 'month' },
+]
+
+function canEdit(record, user) {
+  return record.ownerId === null ? user === '1' : String(record.ownerId) === user
 }
 
 function percent(saved, target) {
@@ -42,13 +62,14 @@ function Summary({ transactions }) {
   )
 }
 
-function GoalList({ goals, user }) {
+function GoalList({ goals, user, error, onDelete }) {
   if (goals.length === 0) {
     return <p className="card muted">Целей пока нет.</p>
   }
 
   return (
     <div className="card">
+      {error && <p className="errors">{error}</p>}
       {goals.map((goal) => {
         const value = percent(goal.savedAmount, goal.targetAmount)
         return (
@@ -66,7 +87,14 @@ function GoalList({ goals, user }) {
               <span style={{ width: `${value}%` }} />
             </div>
             <div className="goal-note">
-              {value}%, {goal.deadline ? `до ${formatDate(goal.deadline)}` : 'без срока'}
+              <span>
+                {value}%, {goal.deadline ? `до ${formatDate(goal.deadline)}` : 'без срока'}
+              </span>
+              {canEdit(goal, user) && (
+                <button className="btn-delete" type="button" onClick={() => onDelete(goal)}>
+                  Удалить
+                </button>
+              )}
             </div>
           </div>
         )
@@ -75,13 +103,15 @@ function GoalList({ goals, user }) {
   )
 }
 
-function BudgetList({ budgets, user }) {
+function BudgetList({ budgets, user, error, onDelete }) {
   if (budgets.length === 0) {
     return <p className="card muted">Бюджетов пока нет.</p>
   }
+  const withActions = budgets.some((budget) => canEdit(budget, user))
 
   return (
     <div className="card">
+      {error && <p className="errors">{error}</p>}
       <div className="info-rows">
         {budgets.map((budget) => (
           <div className="info-row" key={budget.id}>
@@ -92,11 +122,67 @@ function BudgetList({ budgets, user }) {
             <span className="budget-value">
               <span className="muted">{formatMonth(budget.month)}</span>
               <b>{formatAmount(budget.limitAmount)}</b>
+              {withActions &&
+                (canEdit(budget, user) ? (
+                  <button className="btn-delete" type="button" onClick={() => onDelete(budget)}>
+                    Удалить
+                  </button>
+                ) : (
+                  <span className="btn-delete" />
+                ))}
             </span>
           </div>
         ))}
       </div>
     </div>
+  )
+}
+
+function Section({ title, path, fields, list, user, renderList }) {
+  const [adding, setAdding] = useState(false)
+  const [error, setError] = useState('')
+
+  async function remove(record) {
+    setError('')
+    try {
+      await sendJson('DELETE', `${path}/${record.id}`)
+    } catch (err) {
+      setError(err.message)
+    }
+    list.reload()
+  }
+
+  function added() {
+    setAdding(false)
+    setError('')
+    list.reload()
+  }
+
+  return (
+    <>
+      <div className="section-top">
+        <h2 className="section-title">{title}</h2>
+        {!adding && (
+          <button className="btn btn-outline" type="button" onClick={() => setAdding(true)}>
+            Добавить
+          </button>
+        )}
+      </div>
+      {adding && (
+        <AddForm
+          path={path}
+          fields={fields}
+          isMain={user === '1'}
+          onAdded={added}
+          onCancel={() => setAdding(false)}
+        />
+      )}
+      {list.loading || list.error ? (
+        <RequestState loading={list.loading} error={list.error} onRetry={list.reload} />
+      ) : (
+        renderList(list.data, error, remove)
+      )}
+    </>
   )
 }
 
@@ -124,19 +210,27 @@ function Dashboard({ user }) {
         </div>
       )}
 
-      <h2 className="section-title">Цели</h2>
-      {goals.loading || goals.error ? (
-        <RequestState loading={goals.loading} error={goals.error} onRetry={goals.reload} />
-      ) : (
-        <GoalList goals={goals.data} user={user} />
-      )}
+      <Section
+        title="Цели"
+        path="/goals"
+        fields={GOAL_FIELDS}
+        list={goals}
+        user={user}
+        renderList={(data, error, onDelete) => (
+          <GoalList goals={data} user={user} error={error} onDelete={onDelete} />
+        )}
+      />
 
-      <h2 className="section-title">Бюджеты</h2>
-      {budgets.loading || budgets.error ? (
-        <RequestState loading={budgets.loading} error={budgets.error} onRetry={budgets.reload} />
-      ) : (
-        <BudgetList budgets={budgets.data} user={user} />
-      )}
+      <Section
+        title="Бюджеты"
+        path="/budgets"
+        fields={BUDGET_FIELDS}
+        list={budgets}
+        user={user}
+        renderList={(data, error, onDelete) => (
+          <BudgetList budgets={data} user={user} error={error} onDelete={onDelete} />
+        )}
+      />
     </>
   )
 }
