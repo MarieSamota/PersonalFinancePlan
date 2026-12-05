@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import useApi from '../hooks/useApi.js'
 import RequestState from '../components/RequestState.jsx'
-import { formatDate, signedAmount } from '../format.js'
+import { categoryMark, categoryTile, formatDate, signedAmount } from '../format.js'
 
 function TransactionList({ transactions }) {
   if (transactions.length === 0) {
@@ -12,6 +12,9 @@ function TransactionList({ transactions }) {
     <div className="list">
       {transactions.map((t) => (
         <Link key={t.id} className="tx" to={`/catalog/${t.id}`}>
+          <span className={`tile-mark ${categoryTile(t.category)}`}>
+            {categoryMark(t.category)}
+          </span>
           <div className="tx-main">
             <div className="tx-title">{t.description || t.category}</div>
             <div className="tx-sub">
