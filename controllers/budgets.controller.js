@@ -3,6 +3,12 @@ const db = require("../models/index");
 const HttpError = require("../utils/httpError");
 const { updateWithVersion } = require("../utils/updateWithVersion");
 const { escapeLike, buildOrder } = require("../utils/query");
+const {
+  visibleWhere,
+  findVisible,
+  findEditable,
+  ownerFor,
+} = require("../utils/access");
 
 const { Budget } = db;
 
@@ -23,7 +29,7 @@ async function saveUnique(action) {
 async function getAll(req, res) {
   const { month, search, sort, order } = req.validatedQuery;
 
-  const where = {};
+  const where = visibleWhere(req.user);
   if (month !== undefined) {
     where.month = month;
   }
@@ -39,19 +45,18 @@ async function getAll(req, res) {
 }
 
 async function getOne(req, res) {
-  const budget = await Budget.findByPk(req.recordId);
-  if (!budget) {
-    throw new HttpError(404, NOT_FOUND);
-  }
+  const budget = await findVisible(Budget, req.user, req.recordId, NOT_FOUND);
   res.status(200).json(budget);
 }
 
 async function create(req, res) {
-  const created = await saveUnique(() => Budget.create(req.body));
+  const data = ownerFor(req.user, req.body);
+  const created = await saveUnique(() => Budget.create(data));
   res.status(201).location(`${req.baseUrl}/${created.id}`).json(created);
 }
 
 async function replace(req, res) {
+  await findEditable(Budget, req.user, req.recordId, NOT_FOUND);
   const updated = await saveUnique(() =>
     updateWithVersion(Budget, req.recordId, req.body, NOT_FOUND),
   );
@@ -59,6 +64,7 @@ async function replace(req, res) {
 }
 
 async function patch(req, res) {
+  await findEditable(Budget, req.user, req.recordId, NOT_FOUND);
   const updated = await saveUnique(() =>
     updateWithVersion(Budget, req.recordId, req.body, NOT_FOUND),
   );
@@ -66,6 +72,7 @@ async function patch(req, res) {
 }
 
 async function remove(req, res) {
+  await findEditable(Budget, req.user, req.recordId, NOT_FOUND);
   const deletedCount = await Budget.destroy({ where: { id: req.recordId } });
   if (deletedCount === 0) {
     throw new HttpError(404, NOT_FOUND);

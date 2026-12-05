@@ -28,6 +28,7 @@ module.exports = (sequelize, DataTypes) => {
         },
       },
       deadline: DataTypes.DATEONLY,
+      ownerId: DataTypes.INTEGER,
       version: {
         type: DataTypes.INTEGER,
         defaultValue: 1,

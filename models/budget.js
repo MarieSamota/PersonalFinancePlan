@@ -20,6 +20,7 @@ module.exports = (sequelize, DataTypes) => {
         },
       },
       month: DataTypes.STRING(7),
+      ownerId: DataTypes.INTEGER,
       version: {
         type: DataTypes.INTEGER,
         defaultValue: 1,

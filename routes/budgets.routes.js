@@ -23,6 +23,11 @@ router.param("id", validateId);
  *         category: { type: string, example: Продукты }
  *         limitAmount: { type: number, example: 300 }
  *         month: { type: string, example: "2026-11" }
+ *         ownerId:
+ *           type: integer
+ *           nullable: true
+ *           description: null – общая запись, номер – личная запись этого пользователя
+ *           example: null
  *         version: { type: integer, example: 1 }
  *         createdAt: { type: string, format: date-time }
  *         updatedAt: { type: string, format: date-time }
@@ -48,6 +53,16 @@ router.param("id", validateId);
  *           pattern: '^\d{4}-(0[1-9]|1[0-2])$'
  *           description: Месяц в формате ГГГГ-ММ
  *           example: "2026-11"
+ *     BudgetCreate:
+ *       allOf:
+ *         - $ref: '#/components/schemas/BudgetInput'
+ *         - type: object
+ *           properties:
+ *             personal:
+ *               type: boolean
+ *               default: false
+ *               description: true – личная запись автора запроса; false – общая, её может создать только главный пользователь
+ *               example: false
  *     BudgetReplace:
  *       allOf:
  *         - $ref: '#/components/schemas/BudgetInput'
@@ -107,7 +122,7 @@ router.param("id", validateId);
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/BudgetInput' }
+ *           schema: { $ref: '#/components/schemas/BudgetCreate' }
  *     responses:
  *       201:
  *         description: Бюджет создан
@@ -129,6 +144,7 @@ router.param("id", validateId);
  *                 - field: month
  *                   message: Поле month должно быть месяцем в формате ГГГГ-ММ
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       409:
  *         description: Бюджет на эту категорию в этом месяце уже есть
  *         content:
@@ -182,6 +198,7 @@ router
  *             schema: { $ref: '#/components/schemas/Budget' }
  *       400: { $ref: '#/components/responses/BadRequest' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
  *       409:
  *         description: Запись изменена другим пользователем или такой бюджет уже есть
@@ -210,6 +227,7 @@ router
  *             schema: { $ref: '#/components/schemas/Budget' }
  *       400: { $ref: '#/components/responses/BadRequest' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
  *       409:
  *         description: Запись изменена другим пользователем или такой бюджет уже есть
@@ -229,6 +247,7 @@ router
  *         description: Бюджет удалён, тело ответа пустое
  *       400: { $ref: '#/components/responses/BadRequest' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
  *       503: { $ref: '#/components/responses/LogUnavailable' }
  *       500: { $ref: '#/components/responses/ServerError' }

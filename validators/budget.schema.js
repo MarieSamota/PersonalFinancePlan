@@ -7,13 +7,19 @@ const editable = {
   month: fields.month,
 };
 
-const create = Joi.object({
+const required = {
   category: editable.category.required(),
   limitAmount: editable.limitAmount.required(),
   month: editable.month.required(),
+};
+
+const create = Joi.object({
+  ...required,
+  personal: fields.boolean.default(false),
 });
 
-const replace = create.keys({
+const replace = Joi.object({
+  ...required,
   version: fields.version.required(),
 });
 
