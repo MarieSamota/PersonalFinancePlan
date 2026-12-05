@@ -394,7 +394,6 @@ h1 {
 
 .app .field input[type="text"],
 .app .field input[type="date"],
-.app .field input[type="month"],
 .app .field select,
 .app .inline input {
   width: 100%;
@@ -422,6 +421,10 @@ h1 {
 
 .actions-end {
   margin-left: auto;
+}
+
+.app .field input::placeholder {
+  color: inherit;
 }
 
 .app .field input:focus,

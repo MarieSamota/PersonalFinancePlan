@@ -272,7 +272,11 @@ function messages(data, fields) {
   if (data && Array.isArray(data.details)) {
     return data.details.map((detail) => {
       const field = fields.find((f) => f.name === detail.field);
-      return field ? detail.message.replace(`Поле ${field.name}`, `Поле «${field.label}»`) : detail.message;
+      if (!field) {
+        return detail.message;
+      }
+      const text = detail.message.replace(`Поле ${field.name}`, `Поле «${field.label}»`);
+      return field.type === "month" ? text.replace("ГГГГ-ММ", "ММ.ГГГГ") : text;
     });
   }
   return [(data && data.error) || "Не удалось выполнить действие"];
@@ -309,6 +313,18 @@ function filterAmount(input) {
     }
     input.value = value;
   };
+}
+
+function filterMonth(input) {
+  input.oninput = () => {
+    const digits = input.value.replace(/\D/g, "").slice(0, 6);
+    input.value = digits.length > 2 ? `${digits.slice(0, 2)}.${digits.slice(2)}` : digits;
+  };
+}
+
+function monthValue(text) {
+  const match = /^(\d{2})\.(\d{4})$/.exec(text);
+  return match ? `${match[2]}-${match[1]}` : text;
 }
 
 function amountValue(text) {
@@ -477,11 +493,14 @@ function buildForm(record, fields) {
     } else if (field.type === "amount") {
       control = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", maxlength: "16", id: field.name });
       filterAmount(control);
+    } else if (field.type === "month") {
+      control = el("input", { type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "7", placeholder: "мм.гггг", id: field.name });
+      filterMonth(control);
     } else {
       control = el("input", { type: field.type, id: field.name, maxlength: "50" });
     }
     if (value !== undefined && value !== null) {
-      control.value = field.type === "amount" ? formatAmount(value) : value;
+      control.value = field.type === "amount" ? formatAmount(value) : field.type === "month" ? formatMonth(value) : value;
     }
     inputs[field.name] = control;
     return el("div", { class: "field" }, [el("label", { for: field.name, text: field.label }), control]);
@@ -501,7 +520,7 @@ function collect(inputs, fields) {
     if (value === "") {
       return;
     }
-    body[field.name] = field.type === "amount" ? amountValue(value) : value;
+    body[field.name] = field.type === "amount" ? amountValue(value) : field.type === "month" ? monthValue(value) : value;
   });
   if (page === "create" && config.owned) {
     body.personal = isMain ? body.personal === "true" : true;

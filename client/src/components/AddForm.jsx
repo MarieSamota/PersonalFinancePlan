@@ -11,8 +11,23 @@ function cleanAmount(text) {
   return fraction === undefined ? whole.slice(0, 13) : `${whole.slice(0, 13)}.${fraction.slice(0, 2)}`
 }
 
+function cleanMonth(text) {
+  const digits = text.replace(/\D/g, '').slice(0, 6)
+  return digits.length > 2 ? `${digits.slice(0, 2)}.${digits.slice(2)}` : digits
+}
+
 function amountValue(text) {
   return /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : text
+}
+
+function monthValue(text) {
+  const match = /^(\d{2})\.(\d{4})$/.exec(text)
+  return match ? `${match[2]}-${match[1]}` : text
+}
+
+const INPUTS = {
+  amount: { type: 'text', inputMode: 'decimal', maxLength: 16, clean: cleanAmount, value: amountValue },
+  month: { type: 'text', inputMode: 'numeric', maxLength: 7, placeholder: 'мм.гггг', clean: cleanMonth, value: monthValue },
 }
 
 function errorTexts(error, fields) {
@@ -21,9 +36,11 @@ function errorTexts(error, fields) {
   }
   return error.details.map((detail) => {
     const field = fields.find((f) => f.name === detail.field)
-    return field
-      ? detail.message.replace(`Поле ${field.name}`, `Поле «${field.label}»`)
-      : detail.message.replace(/ \(\w+\)/g, '')
+    if (!field) {
+      return detail.message.replace(/ \(\w+\)/g, '')
+    }
+    const text = detail.message.replace(`Поле ${field.name}`, `Поле «${field.label}»`)
+    return field.type === 'month' ? text.replace('ГГГГ-ММ', 'ММ.ГГГГ') : text
   })
 }
 
@@ -34,7 +51,8 @@ function AddForm({ path, fields, isMain, onAdded, onCancel }) {
   const [sending, setSending] = useState(false)
 
   function change(field, text) {
-    setValues({ ...values, [field.name]: field.type === 'amount' ? cleanAmount(text) : text })
+    const input = INPUTS[field.type]
+    setValues({ ...values, [field.name]: input ? input.clean(text) : text })
   }
 
   async function handleSubmit(event) {
@@ -43,7 +61,7 @@ function AddForm({ path, fields, isMain, onAdded, onCancel }) {
     fields.forEach((field) => {
       const value = (values[field.name] ?? '').trim()
       if (value !== '') {
-        body[field.name] = field.type === 'amount' ? amountValue(value) : value
+        body[field.name] = INPUTS[field.type] ? INPUTS[field.type].value(value) : value
       }
     })
 
@@ -72,9 +90,10 @@ function AddForm({ path, fields, isMain, onAdded, onCancel }) {
           <label htmlFor={field.name}>{field.label}</label>
           <input
             id={field.name}
-            type={field.type === 'amount' ? 'text' : field.type}
-            inputMode={field.type === 'amount' ? 'decimal' : undefined}
-            maxLength={field.type === 'amount' ? 16 : 50}
+            type={INPUTS[field.type]?.type ?? field.type}
+            inputMode={INPUTS[field.type]?.inputMode}
+            maxLength={INPUTS[field.type]?.maxLength ?? 50}
+            placeholder={INPUTS[field.type]?.placeholder}
             autoComplete="off"
             value={values[field.name] ?? ''}
             onChange={(event) => change(field, event.target.value)}
