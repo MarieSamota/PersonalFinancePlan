@@ -413,6 +413,10 @@ h1 {
   color: var(--ink);
 }
 
+.field input::placeholder {
+  color: inherit;
+}
+
 .field input:focus,
 .field select:focus {
   outline: none;
