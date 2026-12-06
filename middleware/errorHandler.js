@@ -6,6 +6,8 @@ const {
 } = require("sequelize");
 const HttpError = require("../utils/httpError");
 
+const DB_CHECK_CODES = ["23502", "23514", "22001", "22003"];
+
 function describeError(err) {
   if (err instanceof HttpError) {
     const body = { error: err.message };
@@ -30,6 +32,15 @@ function describeError(err) {
         error: "Ошибка валидации",
         details: err.errors.map((e) => ({ field: e.path, message: e.message })),
       },
+    };
+  }
+  if (
+    err instanceof DatabaseError &&
+    DB_CHECK_CODES.includes(err.parent?.code)
+  ) {
+    return {
+      status: 400,
+      body: { error: "Данные не прошли проверку базы данных" },
     };
   }
   if (err.status >= 400 && err.status < 500) {

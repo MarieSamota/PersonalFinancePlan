@@ -12,12 +12,32 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
-      amount: DataTypes.DECIMAL,
-      type: DataTypes.STRING,
-      category: DataTypes.STRING,
-      date: DataTypes.DATEONLY,
-      description: DataTypes.STRING,
-      isRecurring: DataTypes.BOOLEAN,
+      amount: {
+        type: DataTypes.DECIMAL(12, 2),
+        allowNull: false,
+      },
+      type: {
+        type: DataTypes.STRING(10),
+        allowNull: false,
+      },
+      category: {
+        type: DataTypes.STRING(50),
+        allowNull: false,
+      },
+      date: {
+        type: DataTypes.DATEONLY,
+        allowNull: false,
+      },
+      description: {
+        type: DataTypes.STRING(200),
+        allowNull: false,
+        defaultValue: "",
+      },
+      isRecurring: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
     },
     {
       sequelize,
