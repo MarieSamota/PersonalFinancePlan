@@ -1,25 +1,62 @@
+const {
+  ConnectionError,
+  DatabaseError,
+  UniqueConstraintError,
+  ValidationError,
+} = require("sequelize");
+const HttpError = require("../utils/httpError");
+
+function describeError(err) {
+  if (err instanceof HttpError) {
+    const body = { error: err.message };
+    if (err.details) {
+      body.details = err.details;
+    }
+    return { status: err.status, body };
+  }
+  if (err.type === "entity.parse.failed") {
+    return { status: 400, body: { error: "Некорректный JSON в теле запроса" } };
+  }
+  if (err.type === "entity.too.large") {
+    return { status: 413, body: { error: "Слишком большое тело запроса" } };
+  }
+  if (err instanceof UniqueConstraintError) {
+    return { status: 409, body: { error: "Такая запись уже существует" } };
+  }
+  if (err instanceof ValidationError) {
+    return {
+      status: 400,
+      body: {
+        error: "Ошибка валидации",
+        details: err.errors.map((e) => ({ field: e.path, message: e.message })),
+      },
+    };
+  }
+  if (err.status >= 400 && err.status < 500) {
+    return { status: err.status, body: { error: "Некорректный запрос" } };
+  }
+  if (err instanceof ConnectionError || err instanceof DatabaseError) {
+    return { status: 500, body: { error: "Проблема с базой данных" } };
+  }
+  return {
+    status: 500,
+    body: {
+      error:
+        "Внутренняя ошибка сервера. Попробуйте обновить страницу или вернуться позже",
+    },
+  };
+}
+
 function notFound(req, res) {
   res.status(404).json({ error: "Маршрут не найден" });
 }
 
 function errorHandler(err, req, res, next) {
-  console.error(err);
-
-  if (err.type === "entity.parse.failed" || err instanceof SyntaxError) {
-    return res.status(400).json({ error: "Некорректный JSON в теле запроса" });
+  const { status, body } = describeError(err);
+  if (status === 500) {
+    console.error(err);
   }
-
-  if (
-    err.name === "SequelizeValidationError" ||
-    err.name === "SequelizeUniqueConstraintError"
-  ) {
-    const message = err.errors.map((e) => e.message).join("; ");
-    return res.status(400).json({ error: message });
-  }
-
-  res
-    .status(err.status || 500)
-    .json({ error: err.message || "Внутренняя ошибка сервера" });
+  res.status(status).json(body);
 }
 
 module.exports = { notFound, errorHandler };

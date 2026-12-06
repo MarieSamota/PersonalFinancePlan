@@ -1,71 +1,32 @@
 const { Op } = require("sequelize");
 const db = require("../models/index");
+const { today } = require("../utils/dates");
 
 const { Transaction } = db;
-
-const ALLOWED_TYPES = ["income", "expense"];
-
-function validateTransaction(body) {
-  const errors = [];
-
-  if (body.amount === undefined) {
-    errors.push("Поле amount обязательно");
-  } else if (typeof body.amount !== "number" || Number.isNaN(body.amount)) {
-    errors.push("Поле amount должно быть числом");
-  } else if (body.amount <= 0) {
-    errors.push("Поле amount должно быть больше нуля");
-  }
-
-  if (body.type === undefined) {
-    errors.push("Поле type обязательно");
-  } else if (!ALLOWED_TYPES.includes(body.type)) {
-    errors.push("Поле type должно быть 'income' или 'expense'");
-  }
-
-  if (body.category === undefined) {
-    errors.push("Поле category обязательно");
-  } else if (typeof body.category !== "string" || body.category.trim() === "") {
-    errors.push("Поле category должно быть непустой строкой");
-  }
-
-  if (body.date !== undefined && Number.isNaN(Date.parse(body.date))) {
-    errors.push("Поле date должно быть датой в формате ГГГГ-ММ-ДД");
-  }
-
-  if (body.description !== undefined && typeof body.description !== "string") {
-    errors.push("Поле description должно быть строкой");
-  }
-
-  return errors;
-}
 
 function buildTransactionData(body) {
   return {
     amount: body.amount,
     type: body.type,
-    category: body.category.trim(),
-    date:
-      body.date !== undefined
-        ? body.date
-        : new Date().toISOString().slice(0, 10),
-    description: body.description !== undefined ? body.description : "",
-    isRecurring: body.isRecurring !== undefined ? body.isRecurring : false,
+    category: body.category,
+    date: body.date ?? today(),
+    description: body.description ?? "",
+    isRecurring: body.isRecurring ?? false,
   };
 }
 
 async function getAll(req, res) {
-  const { type, category, search } = req.query;
+  const { type, category, search } = req.validatedQuery;
 
-  const where = {};
+  const where = { userId: req.user.id };
   if (type !== undefined) {
     where.type = type;
   }
   if (category !== undefined) {
     where.category = { [Op.iLike]: category };
   }
-  if (typeof search === "string" && search.trim() !== "") {
-    const escaped = search.trim().replace(/[\\%_]/g, "\\$&");
-    const pattern = `%${escaped}%`;
+  if (search) {
+    const pattern = `%${search.replace(/[\%_]/g, "\$&")}%`;
     where[Op.or] = [
       { category: { [Op.iLike]: pattern } },
       { description: { [Op.iLike]: pattern } },
@@ -80,12 +41,9 @@ async function getAll(req, res) {
 }
 
 async function getOne(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ error: "id должен быть целым числом" });
-  }
-
-  const transaction = await Transaction.findByPk(id);
+  const transaction = await Transaction.findOne({
+    where: { id: Number(req.params.id), userId: req.user.id },
+  });
   if (!transaction) {
     return res.status(404).json({ error: "Транзакция не найдена" });
   }
@@ -94,28 +52,16 @@ async function getOne(req, res) {
 }
 
 async function create(req, res) {
-  const errors = validateTransaction(req.body);
-  if (errors.length > 0) {
-    return res.status(400).json({ error: errors.join("; ") });
-  }
-
-  const created = await Transaction.create(buildTransactionData(req.body));
+  const created = await Transaction.create({
+    ...buildTransactionData(req.body),
+    userId: req.user.id,
+  });
   res.status(201).json(created);
 }
 
 async function update(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ error: "id должен быть целым числом" });
-  }
-
-  const errors = validateTransaction(req.body);
-  if (errors.length > 0) {
-    return res.status(400).json({ error: errors.join("; ") });
-  }
-
   const [, updated] = await Transaction.update(buildTransactionData(req.body), {
-    where: { id },
+    where: { id: Number(req.params.id), userId: req.user.id },
     returning: true,
   });
 
@@ -127,12 +73,9 @@ async function update(req, res) {
 }
 
 async function remove(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ error: "id должен быть числом" });
-  }
-
-  const deletedCount = await Transaction.destroy({ where: { id } });
+  const deletedCount = await Transaction.destroy({
+    where: { id: Number(req.params.id), userId: req.user.id },
+  });
   if (deletedCount === 0) {
     return res.status(404).json({ error: "Транзакция не найдена" });
   }

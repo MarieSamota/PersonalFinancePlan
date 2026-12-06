@@ -5,33 +5,7 @@ const db = require("../models/index");
 
 const { User } = db;
 
-function validateCredentials(body) {
-  const errors = [];
-
-  if (body.email === undefined) {
-    errors.push("Поле email обязательно");
-  } else if (
-    typeof body.email !== "string" ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
-  ) {
-    errors.push("Поле email должно быть корректным адресом почты");
-  }
-
-  if (body.password === undefined) {
-    errors.push("Поле password обязательно");
-  } else if (typeof body.password !== "string" || body.password.length === 0) {
-    errors.push("Поле password должно быть непустой строкой");
-  }
-
-  return errors;
-}
-
 async function register(req, res) {
-  const errors = validateCredentials(req.body);
-  if (errors.length > 0) {
-    return res.status(400).json({ error: errors.join("; ") });
-  }
-
   const { email, password } = req.body;
 
   const existing = await User.findOne({ where: { email } });
@@ -61,11 +35,6 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-  const errors = validateCredentials(req.body);
-  if (errors.length > 0) {
-    return res.status(400).json({ error: errors.join("; ") });
-  }
-
   const { email, password } = req.body;
 
   const user = await User.findOne({ where: { email } });

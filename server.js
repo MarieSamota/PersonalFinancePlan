@@ -1,4 +1,15 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
+
+const missingEnv = ["DATABASE_URL", "JWT_SECRET"].filter(
+  (name) => !process.env[name],
+);
+if (missingEnv.length > 0) {
+  console.error(
+    `Не удалось запустить сервер: в .env не заданы ${missingEnv.join(", ")}`,
+  );
+  process.exit(1);
+}
+
 const http = require("http");
 const express = require("express");
 const cors = require("cors");
@@ -29,6 +40,14 @@ app.use(errorHandler);
 initSocket(io);
 
 const PORT = 3000;
+server.on("error", (err) => {
+  const reason =
+    err.code === "EADDRINUSE"
+      ? `порт ${PORT} уже занят (возможно, сервер уже запущен в другом терминале)`
+      : `порт ${PORT} недоступен`;
+  console.error(`Не удалось запустить сервер: ${reason}`);
+  process.exit(1);
+});
 server.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });

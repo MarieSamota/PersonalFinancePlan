@@ -1,16 +1,28 @@
 const express = require("express");
 const controller = require("../controllers/transactions.controller");
+const { validateBody, validateQuery } = require("../middleware/validate");
+const validateId = require("../middleware/validateId");
+const methodNotAllowed = require("../middleware/methodNotAllowed");
+const {
+  transactionSchema,
+  transactionQuerySchema,
+} = require("../validators/transaction.schema");
 
 const router = express.Router();
 
-router.get("/", controller.getAll);
+router.param("id", validateId);
 
-router.get("/:id", controller.getOne);
+router
+  .route("/")
+  .get(validateQuery(transactionQuerySchema), controller.getAll)
+  .post(validateBody(transactionSchema), controller.create)
+  .all(methodNotAllowed("GET", "POST"));
 
-router.post("/", controller.create);
-
-router.put("/:id", controller.update);
-
-router.delete("/:id", controller.remove);
+router
+  .route("/:id")
+  .get(controller.getOne)
+  .put(validateBody(transactionSchema), controller.update)
+  .delete(controller.remove)
+  .all(methodNotAllowed("GET", "PUT", "DELETE"));
 
 module.exports = router;

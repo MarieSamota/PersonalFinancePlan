@@ -2,7 +2,15 @@
 
 module.exports = {
   async up(queryInterface) {
-    await queryInterface.bulkInsert("Transactions", [
+    const [user] = await queryInterface.sequelize.query(
+      'SELECT "id" FROM "Users" WHERE "isVerified" = true ORDER BY "id" LIMIT 1',
+      { type: queryInterface.sequelize.QueryTypes.SELECT },
+    );
+    if (!user) {
+      return;
+    }
+
+    const rows = [
       {
         amount: 250,
         type: "income",
@@ -33,7 +41,12 @@ module.exports = {
         createdAt: new Date(),
         updatedAt: new Date(),
       },
-    ]);
+    ];
+
+    await queryInterface.bulkInsert(
+      "Transactions",
+      rows.map((row) => ({ ...row, userId: user.id })),
+    );
   },
 
   async down(queryInterface) {

@@ -5,21 +5,15 @@ const { Goal, GoalContribution, sequelize } = db;
 
 const GOAL_FIELDS = ["title", "targetAmount", "deadline", "tags"];
 const CONTRIBUTION_FIELDS = ["amount", "date", "note"];
-const MAX_INT = 2147483647;
 
 function pick(body, fields) {
   const data = {};
   for (const field of fields) {
-    if (body?.[field] !== undefined) {
+    if (body[field] !== undefined) {
       data[field] = body[field];
     }
   }
   return data;
-}
-
-function parseId(value) {
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 && id <= MAX_INT ? id : null;
 }
 
 function normalizeTag(tag) {
@@ -29,12 +23,9 @@ function normalizeTag(tag) {
 function goalData(body) {
   const data = pick(body, GOAL_FIELDS);
   if (data.tags !== undefined) {
-    if (!Array.isArray(data.tags)) {
-      return { error: "Поле tags должно быть массивом строк" };
-    }
-    data.tags = [...new Set(data.tags.map(normalizeTag).filter(Boolean))];
+    data.tags = [...new Set(data.tags.map(normalizeTag))];
   }
-  return { data };
+  return data;
 }
 
 function escapeLike(text) {
@@ -47,30 +38,21 @@ function savedAmountCompare(operator) {
   );
 }
 
-function badId(res) {
-  return res.status(400).json({ error: "Некорректный id" });
-}
-
 function goalNotFound(res) {
   return res.status(404).json({ error: "Цель не найдена" });
 }
 
 async function getAll(req, res) {
-  const { tag, search, status } = req.query;
-  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(
-    50,
-    Math.max(1, Number.parseInt(req.query.limit, 10) || 10),
-  );
+  const { tag, search, status, page, limit } = req.validatedQuery;
 
   const where = { userId: req.user.id };
-  if (typeof tag === "string" && tag.trim() !== "") {
+  if (tag !== undefined) {
     where.tags = { [Op.contains]: [normalizeTag(tag)] };
   }
-  if (typeof search === "string" && search.trim() !== "") {
-    where.title = { [Op.iLike]: `%${escapeLike(search.trim())}%` };
+  if (search) {
+    where.title = { [Op.iLike]: `%${escapeLike(search)}%` };
   }
-  if (status === "reached" || status === "active") {
+  if (status !== undefined) {
     where[Op.and] = [savedAmountCompare(status === "reached" ? ">=" : "<")];
   }
 
@@ -120,10 +102,7 @@ async function stats(req, res) {
 }
 
 async function getOne(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    return badId(res);
-  }
+  const id = Number(req.params.id);
 
   const goal = await Goal.findOwn(id, req.user.id);
   if (!goal) {
@@ -134,41 +113,28 @@ async function getOne(req, res) {
 }
 
 async function create(req, res) {
-  const { data, error } = goalData(req.body);
-  if (error) {
-    return res.status(400).json({ error });
-  }
-
-  const created = await Goal.create({ ...data, userId: req.user.id });
+  const created = await Goal.create({
+    ...goalData(req.body),
+    userId: req.user.id,
+  });
   const goal = await Goal.findOwn(created.id, req.user.id);
   res.status(201).json(goal);
 }
 
 async function update(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    return badId(res);
-  }
-
-  const { data, error } = goalData(req.body);
-  if (error) {
-    return res.status(400).json({ error });
-  }
+  const id = Number(req.params.id);
 
   const goal = await Goal.findOwn(id, req.user.id);
   if (!goal) {
     return goalNotFound(res);
   }
 
-  await goal.update(data);
+  await goal.update(goalData(req.body));
   res.status(200).json(goal);
 }
 
 async function remove(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    return badId(res);
-  }
+  const id = Number(req.params.id);
 
   const goal = await Goal.findOwn(id, req.user.id);
   if (!goal) {
@@ -180,10 +146,7 @@ async function remove(req, res) {
 }
 
 async function addContribution(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    return badId(res);
-  }
+  const id = Number(req.params.id);
 
   const goal = await Goal.findOwn(id, req.user.id);
   if (!goal) {
@@ -198,18 +161,8 @@ async function addContribution(req, res) {
 }
 
 async function updateContribution(req, res) {
-  const id = parseId(req.params.id);
-  const contributionId = parseId(req.params.contributionId);
-  if (!id || !contributionId) {
-    return badId(res);
-  }
-
-  const changes = pick(req.body, CONTRIBUTION_FIELDS);
-  if (Object.keys(changes).length === 0) {
-    return res
-      .status(400)
-      .json({ error: "Передайте хотя бы одно поле: amount, date или note" });
-  }
+  const id = Number(req.params.id);
+  const contributionId = Number(req.params.contributionId);
 
   const goal = await Goal.findOwn(id, req.user.id);
   const contribution = goal?.contributions.find((c) => c.id === contributionId);
@@ -217,16 +170,13 @@ async function updateContribution(req, res) {
     return res.status(404).json({ error: "Цель или взнос не найдены" });
   }
 
-  await contribution.update(changes);
+  await contribution.update(pick(req.body, CONTRIBUTION_FIELDS));
   res.status(200).json(goal);
 }
 
 async function removeContribution(req, res) {
-  const id = parseId(req.params.id);
-  const contributionId = parseId(req.params.contributionId);
-  if (!id || !contributionId) {
-    return badId(res);
-  }
+  const id = Number(req.params.id);
+  const contributionId = Number(req.params.contributionId);
 
   const goal = await Goal.findOwn(id, req.user.id);
   const contribution = goal?.contributions.find((c) => c.id === contributionId);
@@ -239,16 +189,9 @@ async function removeContribution(req, res) {
 }
 
 async function addTag(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    return badId(res);
-  }
+  const id = Number(req.params.id);
 
-  const tag = typeof req.body?.tag === "string" ? normalizeTag(req.body.tag) : "";
-  if (tag === "") {
-    return res.status(400).json({ error: "Поле tag должно быть непустой строкой" });
-  }
-
+  const tag = normalizeTag(req.body.tag);
   const goal = await Goal.findOwn(id, req.user.id);
   if (!goal) {
     return goalNotFound(res);
@@ -261,10 +204,7 @@ async function addTag(req, res) {
 }
 
 async function removeTag(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    return badId(res);
-  }
+  const id = Number(req.params.id);
 
   const tag = normalizeTag(req.params.tag);
 

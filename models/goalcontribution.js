@@ -1,6 +1,7 @@
 "use strict";
 const { Model } = require("sequelize");
 const { isDateOnly, toNumber } = require("../utils/validators");
+const { today } = require("../utils/dates");
 
 module.exports = (sequelize, DataTypes) => {
   class GoalContribution extends Model {
@@ -33,7 +34,7 @@ module.exports = (sequelize, DataTypes) => {
       date: {
         type: DataTypes.DATEONLY,
         allowNull: false,
-        defaultValue: () => new Date().toISOString().slice(0, 10),
+        defaultValue: today,
         validate: {
           notNull: { msg: "Дата взноса обязательна" },
           dateFormat(value) {

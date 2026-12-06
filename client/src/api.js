@@ -55,6 +55,11 @@ export function getErrorMessage(err) {
     if (err.response.status >= 500) {
       return "Ошибка сервера. Попробуйте позже.";
     }
+    const details = err.response.data?.details;
+    if (details?.length) {
+      return details.map((d) => d.message).join("
+");
+    }
     return err.response.data?.error ?? `Ошибка ${err.response.status}`;
   }
   if (err.request) {
