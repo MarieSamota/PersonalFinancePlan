@@ -64,6 +64,30 @@ async function register(req, res) {
     .json({ id: user.id, email: user.email, isVerified: user.isVerified });
 }
 
+async function claimLoginAttempt(user) {
+  await User.update(
+    { failedLoginAttempts: 0, lockedUntil: null },
+    { where: { id: user.id, lockedUntil: { [Op.lte]: new Date() } } },
+  );
+  const [count, rows] = await User.update(
+    { failedLoginAttempts: db.sequelize.literal('"failedLoginAttempts" + 1') },
+    {
+      where: {
+        id: user.id,
+        lockedUntil: null,
+        failedLoginAttempts: { [Op.lt]: MAX_LOGIN_ATTEMPTS },
+      },
+      returning: true,
+    },
+  );
+  return count ? rows[0].failedLoginAttempts : null;
+}
+
+function lockedResponse(res, lockedUntil) {
+  const until = lockedUntil ?? new Date(Date.now() + LOCK_MINUTES * 60000);
+  return res.status(429).json({ error: lockedMessage(until) });
+}
+
 async function login(req, res) {
   const { email, password } = req.body;
 
@@ -72,29 +96,26 @@ async function login(req, res) {
     return res.status(401).json({ error: "Неверный email или пароль" });
   }
 
-  if (user.lockedUntil > new Date()) {
-    return res.status(429).json({ error: lockedMessage(user.lockedUntil) });
+  const attempt = await claimLoginAttempt(user);
+  if (attempt === null) {
+    await user.reload();
+    return lockedResponse(res, user.lockedUntil);
   }
 
   const passwordMatches = await bcrypt.compare(password, user.passwordHash);
   if (!passwordMatches) {
-    await user.increment("failedLoginAttempts", {
-      where: { failedLoginAttempts: { [Op.lt]: MAX_LOGIN_ATTEMPTS } },
-    });
-    await user.reload();
-    if (user.failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
-      await user.update({
-        failedLoginAttempts: 0,
-        lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60000),
-      });
-      return res.status(429).json({ error: lockedMessage(user.lockedUntil) });
+    if (attempt >= MAX_LOGIN_ATTEMPTS) {
+      const lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60000);
+      await user.update({ lockedUntil });
+      return lockedResponse(res, lockedUntil);
     }
     return res.status(401).json({ error: "Неверный email или пароль" });
   }
 
-  if (user.failedLoginAttempts > 0 || user.lockedUntil) {
-    await user.update({ failedLoginAttempts: 0, lockedUntil: null });
-  }
+  await User.update(
+    { failedLoginAttempts: 0, lockedUntil: null },
+    { where: { id: user.id } },
+  );
 
   if (!user.isVerified) {
     return res.status(403).json({ error: "Email не подтверждён" });

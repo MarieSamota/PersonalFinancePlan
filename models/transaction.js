@@ -6,6 +6,7 @@ module.exports = (sequelize, DataTypes) => {
   class Transaction extends Model {
     static associate(models) {
       Transaction.belongsTo(models.User, { as: "user", foreignKey: "userId" });
+      Transaction.belongsTo(models.Team, { as: "team", foreignKey: "teamId" });
     }
   }
   Transaction.init(
@@ -14,6 +15,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
+      teamId: DataTypes.INTEGER,
       amount: {
         type: DataTypes.DECIMAL(12, 2),
         allowNull: false,

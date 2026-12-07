@@ -16,18 +16,24 @@ function checkPassword(value, helpers) {
 const email = Joi.string()
   .trim()
   .lowercase()
-  .max(254)
+  .max(253)
   .email({ tlds: false })
-  .required();
+  .required()
+  .label("Почта");
 
 const loginSchema = Joi.object({
   email,
-  password: Joi.string().max(72).required(),
+  password: Joi.string().max(72).required().label("Пароль"),
 });
 
 const registerSchema = Joi.object({
   email,
-  password: Joi.string().min(8).max(72).custom(checkPassword).required(),
+  password: Joi.string()
+    .min(8)
+    .max(72)
+    .custom(checkPassword)
+    .required()
+    .label("Пароль"),
 });
 
 module.exports = { loginSchema, registerSchema };

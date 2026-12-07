@@ -7,6 +7,9 @@ const requestLogger = require("./middleware/requestLogger");
 const transactionsRoutes = require("./routes/transactions.routes");
 const goalsRoutes = require("./routes/goals.routes");
 const authRoutes = require("./routes/auth.routes");
+const teamsRoutes = require("./routes/teams.routes");
+const budgetsRoutes = require("./routes/budgets.routes");
+const analyticsRoutes = require("./routes/analytics.routes");
 const authMiddleware = require("./middleware/auth");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
@@ -21,6 +24,9 @@ app.use(express.json({ limit: "10kb" }));
 const api = express.Router();
 api.use("/transactions", authMiddleware, transactionsRoutes);
 api.use("/goals", authMiddleware, goalsRoutes);
+api.use("/teams", authMiddleware, teamsRoutes);
+api.use("/budgets", authMiddleware, budgetsRoutes);
+api.use("/analytics", authMiddleware, analyticsRoutes);
 api.use("/auth", authRoutes);
 app.use("/api", api);
 

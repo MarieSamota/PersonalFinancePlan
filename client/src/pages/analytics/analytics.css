@@ -1,0 +1,288 @@
+.an-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.an-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--pill);
+  background: var(--surface2);
+}
+
+.an-arrow {
+  background: var(--surface);
+}
+
+.an-arrow[aria-disabled="true"] {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.an-period {
+  min-width: 190px;
+  padding: 0 8px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.an-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.an-tile {
+  border-radius: 30px;
+  padding: 20px 24px;
+}
+
+.an-tile-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.an-tile-value {
+  margin-top: 4px;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.an-tile-note {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.an-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.an-chart {
+  flex: 7 1 540px;
+  container-type: inline-size;
+  padding: 24px 28px;
+}
+
+.an-chart-head {
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.an-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.an-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.an-bars,
+.an-labels {
+  display: flex;
+  gap: 18px;
+  padding: 0 4px;
+}
+
+.an-bars {
+  align-items: flex-end;
+  height: 330px;
+  border-bottom: 2px solid var(--surface2);
+}
+
+.an-labels {
+  padding-top: 10px;
+}
+
+.an-pair,
+.an-label {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.an-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.an-bar {
+  width: 34%;
+  max-width: 48px;
+  border-radius: 12px 12px 6px 6px;
+}
+
+.an-bar-income {
+  background: var(--accent-sage);
+}
+
+.an-bar-expense {
+  background: var(--accent-fog);
+}
+
+.an-label {
+  text-align: center;
+}
+
+.an-label-name {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.an-label-net {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.an-dense {
+  gap: 8px;
+}
+
+.an-dense .an-pair {
+  gap: 3px;
+}
+
+.an-dense .an-bar {
+  border-radius: 8px 8px 4px 4px;
+}
+
+.an-dense .an-label-net {
+  font-size: 12px;
+}
+
+@container (max-width: 720px) {
+  .an-dense {
+    gap: 4px;
+  }
+
+  .an-dense .an-label-net {
+    font-size: 10px;
+  }
+}
+
+.an-chart-note {
+  margin-top: 10px;
+}
+
+.an-donut-card {
+  flex: 4 1 340px;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.an-donut {
+  align-self: center;
+  position: relative;
+  width: 240px;
+  height: 240px;
+}
+
+.an-donut > svg {
+  display: block;
+}
+
+.an-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.an-donut-caption {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.an-donut-total {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.an-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.an-part {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.an-part-name {
+  flex-grow: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.an-part-sum {
+  font-weight: 900;
+}
+
+.an-part-pct {
+  width: 44px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .an-tile-value .money-long {
+    font-size: 0.75em;
+  }
+
+  .an-label-net .money-long {
+    font-size: 11px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .an-donut-total.money-long {
+    font-size: 16px;
+  }
+
+  .an-part:has(.money-long) {
+    flex-wrap: wrap;
+  }
+
+  .an-part:has(.money-long) .an-part-name {
+    flex-basis: calc(100% - 22px);
+  }
+
+  .an-part:has(.money-long) .an-part-sum {
+    margin-left: 22px;
+    margin-right: auto;
+  }
+}

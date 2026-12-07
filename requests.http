@@ -274,5 +274,387 @@ Authorization: Bearer {{token}}
 DELETE {{baseUrl}}/goals/{{goalId}}
 Authorization: Bearer {{token}}
 
+@memberToken = {{loginMember.response.body.$.token}}
+@sharedGoalId = {{createSharedGoal.response.body.$.id}}
+@goalCode = {{createSharedGoal.response.body.$.inviteCode}}
+@itemId = {{addItem.response.body.$.items[0].id}}
+
+### Создать общую цель «Вместе с другими» (ожидается 201, inviteCode из 6 символов, role owner, members – только создатель)
+# @name createSharedGoal
+POST {{baseUrl}}/goals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Дача на выходные",
+  "targetAmount": 186,
+  "deadline": "2026-12-13",
+  "color": "sand",
+  "isShared": true
+}
+
+### Создать цель «Погасить долг» (ожидается 201, kind debt, isShared false, inviteCode null)
+POST {{baseUrl}}/goals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Погасить кредит за телефон",
+  "targetAmount": 800,
+  "kind": "debt"
+}
+
+### Неизвестные тип и цвет (ожидается 400, details по kind и color)
+POST {{baseUrl}}/goals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Цель",
+  "targetAmount": 100,
+  "kind": "spend",
+  "color": "red"
+}
+
+### Вход второго пользователя – он зарегистрирован и подтвердил почту так же, как первый (ожидается 200 и токен)
+# @name loginMember
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "anya@example.com",
+  "password": "supersecret1"
+}
+
+### Второй пользователь вступает по коду, регистр не важен (ожидается 200, role member, members – 2)
+POST {{baseUrl}}/goals/join
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "code": "{{goalCode}}"
+}
+
+### Повторное вступление (ожидается 409 «Вы уже участник этой цели»)
+POST {{baseUrl}}/goals/join
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "code": "{{goalCode}}"
+}
+
+### Код, которого нет (ожидается 404 «Цель с таким кодом не найдена»)
+POST {{baseUrl}}/goals/join
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "code": "ZZZZZZ"
+}
+
+### Код неверного формата (ожидается 400, details по code)
+POST {{baseUrl}}/goals/join
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "code": "AB-12"
+}
+
+### Участник пытается изменить цель (ожидается 403 «Изменить цель может только её создатель»)
+PUT {{baseUrl}}/goals/{{sharedGoalId}}
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "title": "Моя дача"
+}
+
+### Участник пополняет цель (ожидается 201, savedAmount 50; в ленту пишется «Пополнение на 50,00»)
+POST {{baseUrl}}/goals/{{sharedGoalId}}/contributions
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "amount": 50
+}
+
+### Создатель добавляет статью в «Что купить» (ожидается 201, статья не куплена: boughtById null)
+# @name addItem
+POST {{baseUrl}}/goals/{{sharedGoalId}}/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Мясо",
+  "plannedAmount": 40
+}
+
+### Участник добавляет статью без цены (ожидается 201, plannedAmount null)
+POST {{baseUrl}}/goals/{{sharedGoalId}}/items
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "title": "Вода"
+}
+
+### Участник меняет чужую статью (ожидается 403)
+PATCH {{baseUrl}}/goals/{{sharedGoalId}}/items/{{itemId}}
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "plannedAmount": 45
+}
+
+### Участник отмечает «Куплено» за 38 (ожидается 200, savedAmount 88, в ленту пишется «Куплено «Мясо» за 38,00»)
+POST {{baseUrl}}/goals/{{sharedGoalId}}/items/{{itemId}}/buy
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "amount": 38
+}
+
+### Повторная отметка «Куплено» (ожидается 409 «Статья уже куплена»)
+POST {{baseUrl}}/goals/{{sharedGoalId}}/items/{{itemId}}/buy
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "amount": 40
+}
+
+### Создатель снимает чужую отметку (ожидается 403 «Снять отметку может только тот, кто купил»)
+DELETE {{baseUrl}}/goals/{{sharedGoalId}}/items/{{itemId}}/buy
+Authorization: Bearer {{token}}
+
+### Цель с участниками и «Кто сколько внёс» (ожидается 200: members, contributors – у участника money 50, purchases 38, total 88)
+GET {{baseUrl}}/goals/{{sharedGoalId}}
+Authorization: Bearer {{token}}
+
+### Лента: последние 50 записей (ожидается 200, { messages, hasMore })
+GET {{baseUrl}}/goals/{{sharedGoalId}}/messages
+Authorization: Bearer {{memberToken}}
+
+### Лента: одна запись старше записи с id 1000 (ожидается 200)
+GET {{baseUrl}}/goals/{{sharedGoalId}}/messages?limit=1&before=1000
+Authorization: Bearer {{memberToken}}
+
+### Создатель не может выйти из цели (ожидается 403)
+POST {{baseUrl}}/goals/{{sharedGoalId}}/leave
+Authorization: Bearer {{token}}
+
+### Участник выходит из цели (ожидается 204; его пополнение и покупка остаются в цели)
+POST {{baseUrl}}/goals/{{sharedGoalId}}/leave
+Authorization: Bearer {{memberToken}}
+
+### После выхода цель не видна (ожидается 404 «Цель не найдена»)
+GET {{baseUrl}}/goals/{{sharedGoalId}}
+Authorization: Bearer {{memberToken}}
+
+### Удалить общую цель со статьями и лентой (ожидается 204)
+DELETE {{baseUrl}}/goals/{{sharedGoalId}}
+Authorization: Bearer {{token}}
+
+@teamId = {{createTeam.response.body.$.id}}
+@inviteCode = {{createTeam.response.body.$.inviteCode}}
+@budgetId = {{createTeamBudget.response.body.$.id}}
+
+### Создать команду (ожидается 201, в ответе код приглашения из 6 символов и участники)
+# @name createTeam
+POST {{baseUrl}}/teams
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Квартира"
+}
+
+### Создать команду с названием длиннее 50 символов (ожидается 400)
+POST {{baseUrl}}/teams
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Очень длинное название команды, в котором больше пятидесяти символов"
+}
+
+### Мои команды (роль owner или member, число участников)
+GET {{baseUrl}}/teams
+Authorization: Bearer {{token}}
+
+### Команда с участниками (online – подключён ли участник по Socket.IO)
+GET {{baseUrl}}/teams/{{teamId}}
+Authorization: Bearer {{token}}
+
+### Переименовать команду (только создатель, ожидается 200)
+PATCH {{baseUrl}}/teams/{{teamId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Квартира на Немиге"
+}
+
+### Вступить в свою же команду (ожидается 409 «Вы уже в этой команде»)
+POST {{baseUrl}}/teams/join
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "{{inviteCode}}"
+}
+
+### Вступить по неверному коду (ожидается 404 «Команда с таким кодом не найдена»)
+POST {{baseUrl}}/teams/join
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "ZZZZZ2"
+}
+
+### Создатель не может выйти из команды (подставьте свой id из /auth/profile, ожидается 403)
+DELETE {{baseUrl}}/teams/{{teamId}}/members/5
+Authorization: Bearer {{token}}
+
+### Создать лимит команды (только создатель, ожидается 201)
+# @name createTeamBudget
+POST {{baseUrl}}/budgets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "teamId": {{teamId}},
+  "category": "Коммунальные",
+  "limitAmount": 150,
+  "startMonth": "2026-12",
+  "periodMonths": 1,
+  "isRecurring": true
+}
+
+### Тот же лимит ещё раз (ожидается 409 «Для этой категории лимит на этот период уже есть»)
+POST {{baseUrl}}/budgets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "teamId": {{teamId}},
+  "category": "коммунальные",
+  "limitAmount": 200,
+  "startMonth": "2027-01"
+}
+
+### Личный разовый лимит на 3 месяца (ожидается 201)
+POST {{baseUrl}}/budgets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category": "Одежда",
+  "limitAmount": 300,
+  "startMonth": "2026-12",
+  "periodMonths": 3,
+  "isRecurring": false
+}
+
+### Лимит с нулевой суммой и неверным месяцем (ожидается 400)
+POST {{baseUrl}}/budgets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category": "Подарки",
+  "limitAmount": 0,
+  "startMonth": "2026-13",
+  "periodMonths": 24
+}
+
+### Отнести расход к команде (ожидается 201, teamId в ответе)
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "amount": 72.5,
+  "type": "expense",
+  "category": "Коммунальные",
+  "description": "Свет и газ",
+  "teamId": {{teamId}}
+}
+
+### Доход нельзя отнести к команде (ожидается 400)
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "amount": 500,
+  "type": "income",
+  "category": "Зарплата",
+  "teamId": {{teamId}}
+}
+
+### Мои личные лимиты: период, потрачено, осталось и итоги
+GET {{baseUrl}}/budgets
+Authorization: Bearer {{token}}
+
+### Лимиты команды: у каждого лимита byMember – кто сколько потратил
+GET {{baseUrl}}/budgets?teamId={{teamId}}
+Authorization: Bearer {{token}}
+
+### Расходы команды всех участников
+GET {{baseUrl}}/teams/{{teamId}}/transactions
+Authorization: Bearer {{token}}
+
+### Изменить лимит с версией 1 (ожидается 200 и version 2)
+PUT {{baseUrl}}/budgets/{{budgetId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category": "Коммунальные",
+  "limitAmount": 160,
+  "startMonth": "2026-12",
+  "periodMonths": 1,
+  "isRecurring": true,
+  "version": 1
+}
+
+### Повторить с устаревшей версией (ожидается 409 «Лимит уже изменён»)
+PUT {{baseUrl}}/budgets/{{budgetId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category": "Коммунальные",
+  "limitAmount": 170,
+  "startMonth": "2026-12",
+  "version": 1
+}
+
+### Аналитика за полгода (ожидается 200: months, categories, income, expense, balance, activeMonths)
+GET {{baseUrl}}/analytics?from=2026-07&to=2026-12
+Authorization: Bearer {{token}}
+
+### Аналитика: from позже to (ожидается 400)
+GET {{baseUrl}}/analytics?from=2026-12&to=2026-07
+Authorization: Bearer {{token}}
+
+### Аналитика: период длиннее 24 месяцев (ожидается 400)
+GET {{baseUrl}}/analytics?from=2024-01&to=2026-12
+Authorization: Bearer {{token}}
+
+### Удалить лимит команды (ожидается 204)
+DELETE {{baseUrl}}/budgets/{{budgetId}}
+Authorization: Bearer {{token}}
+
+### Удалить команду (ожидается 204; расходы команды станут личными)
+DELETE {{baseUrl}}/teams/{{teamId}}
+Authorization: Bearer {{token}}
+
 ### Несуществующий адрес (ожидается 404)
 GET {{baseUrl}}/

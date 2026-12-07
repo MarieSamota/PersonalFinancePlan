@@ -1,12 +1,14 @@
 const {
   ConnectionError,
   DatabaseError,
+  ForeignKeyConstraintError,
   UniqueConstraintError,
   ValidationError,
 } = require("sequelize");
 const HttpError = require("../utils/httpError");
 
 const DB_CHECK_CODES = ["23502", "23514", "22001", "22003"];
+const MISSING = { goalId: "Цель не найдена", teamId: "Команда не найдена" };
 
 function describeError(err) {
   if (err instanceof HttpError) {
@@ -20,6 +22,10 @@ function describeError(err) {
   }
   if (err instanceof UniqueConstraintError) {
     return { status: 409, body: { error: "Такая запись уже существует" } };
+  }
+  if (err instanceof ForeignKeyConstraintError) {
+    const field = err.parent?.constraint?.split("_")[1];
+    return { status: 404, body: { error: MISSING[field] ?? "Запись не найдена" } };
   }
   if (err instanceof ValidationError) {
     return {

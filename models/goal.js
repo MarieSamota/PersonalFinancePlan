@@ -6,6 +6,12 @@ const {
   toNumber,
   trimSetter,
 } = require("../utils/validators");
+const { GOAL_KINDS, GOAL_COLORS } = require("../utils/goals");
+const { round } = require("../utils/money");
+
+function sum(list, field) {
+  return (list ?? []).reduce((total, row) => total + (row[field] ?? 0), 0);
+}
 
 module.exports = (sequelize, DataTypes) => {
   class Goal extends Model {
@@ -15,13 +21,11 @@ module.exports = (sequelize, DataTypes) => {
         as: "contributions",
         foreignKey: "goalId",
       });
-    }
-
-    static findOwn(id, userId) {
-      return Goal.findOne({
-        where: { id, userId },
-        include: "contributions",
-        order: [["contributions", "id", "ASC"]],
+      Goal.hasMany(models.GoalMember, { as: "members", foreignKey: "goalId" });
+      Goal.hasMany(models.GoalItem, { as: "items", foreignKey: "goalId" });
+      Goal.hasMany(models.GoalMessage, {
+        as: "messages",
+        foreignKey: "goalId",
       });
     }
 
@@ -88,27 +92,59 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: [],
         validate: {
           tagLength(value) {
-            if (value.some((tag) => tag.length > 50)) {
+            if (value.some((tag) => [...tag].length > 50)) {
               throw new Error("Тег – не длиннее 50 символов");
             }
           },
         },
       },
+      kind: {
+        type: DataTypes.STRING(10),
+        allowNull: false,
+        defaultValue: "save",
+        validate: {
+          isIn: {
+            args: [GOAL_KINDS],
+            msg: "Тип цели – save или debt",
+          },
+        },
+      },
+      inviteCode: {
+        type: DataTypes.STRING(6),
+        unique: true,
+      },
+      color: {
+        type: DataTypes.STRING(10),
+        allowNull: false,
+        defaultValue: "fog",
+        validate: {
+          isIn: {
+            args: [GOAL_COLORS],
+            msg: "Неизвестный цвет цели",
+          },
+        },
+      },
+      isShared: {
+        type: DataTypes.VIRTUAL,
+        get() {
+          return Boolean(this.inviteCode);
+        },
+      },
       savedAmount: {
         type: DataTypes.VIRTUAL,
         get() {
-          const contributions = this.contributions ?? [];
-          const total = contributions.reduce((sum, c) => sum + c.amount, 0);
-          return Math.round(total * 100) / 100;
+          return round(
+            sum(this.contributions, "amount") + sum(this.items, "boughtAmount"),
+          );
         },
       },
       progress: {
         type: DataTypes.VIRTUAL,
         get() {
-          return Math.min(
-            100,
-            Math.round((this.savedAmount / this.targetAmount) * 100),
-          );
+          if (this.isReached()) {
+            return 100;
+          }
+          return Math.floor((this.savedAmount / this.targetAmount) * 100);
         },
       },
       status: {

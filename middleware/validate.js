@@ -12,7 +12,7 @@ function check(schema, data, messages) {
   return schema.validate(data, {
     abortEarly: false,
     messages,
-    errors: { wrap: { label: false } },
+    errors: { wrap: { label: ["«", "»"] } },
   });
 }
 
@@ -64,4 +64,4 @@ function validateQuery(schema) {
   };
 }
 
-module.exports = { validateBody, validateQuery };
+module.exports = { check, validateBody, validateQuery };

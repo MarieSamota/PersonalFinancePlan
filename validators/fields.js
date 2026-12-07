@@ -32,20 +32,42 @@ function checkDate(value, helpers) {
   return value;
 }
 
+function checkMonth(value, helpers) {
+  if (!/^\d{4}-\d{2}$/.test(value) || !isDateOnly(`${value}-01`)) {
+    return helpers.error("month.format");
+  }
+  const year = Number(value.slice(0, 4));
+  if (Math.abs(year - new Date().getFullYear()) > MAX_YEARS) {
+    return helpers.error("date.range", { years: MAX_YEARS });
+  }
+  return value;
+}
+
 function text(max) {
   return Joi.string()
     .trim()
-    .max(max)
-    .pattern(CONTROL_CHARS, { invert: true });
+    .pattern(CONTROL_CHARS, { invert: true })
+    .custom((value, helpers) =>
+      [...value].length > max ? helpers.error("string.max", { limit: max }) : value,
+    );
 }
 
 const fields = {
   text,
   requiredText: (max) => text(max).custom(checkLetter),
-  optionalText: (max) => text(max).allow("").custom(checkLetter),
+  optionalText: (max) => text(max).allow(""),
   amount: Joi.number().strict().positive().max(MAX_AMOUNT).custom(checkAmount),
   date: Joi.string().custom(checkDate),
+  month: Joi.string().custom(checkMonth),
+  id: Joi.number().integer().min(1).max(2147483647),
   boolean: Joi.boolean().strict(),
+  inviteCode: Joi.string()
+    .trim()
+    .uppercase()
+    .pattern(/^[A-Z0-9]{6}$/)
+    .messages({
+      "string.pattern.base": "Код приглашения – 6 латинских букв и цифр",
+    }),
 };
 
 module.exports = { fields };

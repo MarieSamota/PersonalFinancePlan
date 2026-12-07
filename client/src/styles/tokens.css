@@ -1,0 +1,104 @@
+:root,
+[data-theme="light"] {
+  --bg: #f2f3f0;
+  --surface: #ffffff;
+  --surface2: #e3e7e4;
+  --line: transparent;
+  --ink: #2e3a40;
+  --muted: #56626a;
+  --link: #4f6d7e;
+  --on-tile: #2e3a40;
+  --glass: rgba(255, 255, 255, 0.5);
+  --soft: rgba(255, 255, 255, 0.85);
+  --bar: #dce2e3;
+  --primary-bg: #535435;
+  --primary-ink: #f2f3f0;
+  --primary-muted: #c9cbb4;
+  --badge-bg: #2e3a40;
+  --badge-ink: #f2f3f0;
+  --online: #4e7a3a;
+  --online-on-tile: #3f6a2e;
+  --error: #8a3b2e;
+  --progress: #2e3a40;
+  --overlay: rgba(46, 58, 64, 0.45);
+
+  --tile-fog: #a9bccb;
+  --tile-sage: #c9d5b5;
+  --tile-moss: #b4c3b9;
+  --tile-sand: #d9d2c3;
+  --tile-stone: #e3e1d8;
+  --tile-rose: #dcc1bd;
+  --tile-lilac: #c9c3d9;
+  --tile-clay: #d7c4ae;
+
+  --accent-fog: #a9bccb;
+  --accent-sage: #c9d5b5;
+  --accent-moss: #b4c3b9;
+  --accent-sand: #d9d2c3;
+  --accent-stone: #c9c6bb;
+  --accent-rose: #dcc1bd;
+  --accent-lilac: #c9c3d9;
+  --accent-clay: #d7c4ae;
+
+  --jar-liq: #c9d5b5;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #101519;
+  --surface: #182026;
+  --surface2: #212a31;
+  --line: rgba(255, 255, 255, 0.08);
+  --ink: #e4e9e8;
+  --muted: #9aa5aa;
+  --link: #a3b6c4;
+  --on-tile: #e4e9e8;
+  --glass: rgba(255, 255, 255, 0.07);
+  --soft: rgba(255, 255, 255, 0.14);
+  --bar: #2a343b;
+  --primary-bg: #cdd4d1;
+  --primary-ink: #1a2125;
+  --primary-muted: #4e5a5f;
+  --badge-bg: #cdd4d1;
+  --badge-ink: #1a2125;
+  --online: #9dbf9a;
+  --online-on-tile: #9dbf9a;
+  --error: #e3a89b;
+  --progress: #cdd4d1;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --tile-fog: #1e2930;
+  --tile-sage: #242a24;
+  --tile-moss: #202b27;
+  --tile-sand: #2c2925;
+  --tile-stone: #252929;
+  --tile-rose: #2e2526;
+  --tile-lilac: #26242e;
+  --tile-clay: #2d2722;
+
+  --accent-fog: #a3b6c4;
+  --accent-sage: #b3bda7;
+  --accent-moss: #a2b6ab;
+  --accent-sand: #cbc0b0;
+  --accent-stone: #b5bab5;
+  --accent-rose: #c9afab;
+  --accent-lilac: #b6b0c6;
+  --accent-clay: #c7b39c;
+
+  --jar-liq: #46523f;
+
+  color-scheme: dark;
+}
+
+:root {
+  --font: "Nunito", system-ui, sans-serif;
+  --radius-card: 36px;
+  --radius-card-small: 30px;
+  --radius-tile: 32px;
+  --radius-input: 20px;
+  --radius-input-small: 16px;
+  --pill: 999px;
+  --gap: 18px;
+  --content: 1440px;
+}

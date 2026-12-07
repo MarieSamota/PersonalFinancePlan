@@ -15,11 +15,19 @@ module.exports = (sequelize, DataTypes) => {
         as: "goal",
         foreignKey: "goalId",
       });
+      GoalContribution.belongsTo(models.User, {
+        as: "author",
+        foreignKey: "userId",
+      });
     }
   }
   GoalContribution.init(
     {
       goalId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      userId: {
         type: DataTypes.INTEGER,
         allowNull: false,
       },

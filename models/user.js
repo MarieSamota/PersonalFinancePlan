@@ -8,12 +8,8 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "userId",
       });
       User.hasMany(models.Goal, { as: "goals", foreignKey: "userId" });
-      User.hasMany(models.SharedPlan, {
-        as: "ownedPlans",
-        foreignKey: "ownerId",
-      });
-      User.hasMany(models.PlanMember, {
-        as: "memberships",
+      User.hasMany(models.GoalMember, {
+        as: "goalMemberships",
         foreignKey: "userId",
       });
     }

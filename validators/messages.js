@@ -13,6 +13,7 @@ const bodyMessages = {
   "string.pattern.invert.base": "Поле {#label} содержит недопустимые символы",
   "string.letter": "Поле {#label} должно содержать хотя бы одну букву",
   "number.base": "Поле {#label} должно быть числом",
+  "number.integer": "Поле {#label} должно быть целым числом",
   "number.positive": "Поле {#label} должно быть больше нуля",
   "number.min": "Поле {#label} не может быть меньше {#limit}",
   "number.max": "Поле {#label} не может быть больше {#limit}",
@@ -23,6 +24,7 @@ const bodyMessages = {
   "password.long": "Поле {#label} слишком длинное",
   "date.format": "Поле {#label} должно быть существующей датой в формате ГГГГ-ММ-ДД",
   "date.range": "Год в поле {#label} должен отличаться от текущего не больше чем на {#years} лет",
+  "month.format": "Поле {#label} должно быть месяцем в формате ГГГГ-ММ",
 };
 
 const queryMessages = {
@@ -36,6 +38,9 @@ const queryMessages = {
   "number.min": "Параметр {#label} не может быть меньше {#limit}",
   "number.max": "Параметр {#label} не может быть больше {#limit}",
   "number.unsafe": "Параметр {#label} слишком большой",
+  "any.required": "Параметр {#label} обязателен",
+  "month.format": "Параметр {#label} должен быть месяцем в формате ГГГГ-ММ",
+  "date.range": "Год в параметре {#label} должен отличаться от текущего не больше чем на {#years} лет",
 };
 
 module.exports = { bodyMessages, queryMessages };
