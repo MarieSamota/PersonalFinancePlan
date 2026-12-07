@@ -10,13 +10,17 @@ export function Notifications() {
   }
 
   useEffect(() => {
+    const timers = [];
+
     function push(text, kind, sticky = false) {
       const id = nextId.current++;
       setToasts((prev) => [...prev, { id, text, kind, sticky }]);
       if (!sticky) {
-        setTimeout(() => {
-          setToasts((prev) => prev.filter((t) => t.id !== id));
-        }, 5000);
+        timers.push(
+          setTimeout(() => {
+            setToasts((prev) => prev.filter((t) => t.id !== id));
+          }, 5000),
+        );
       }
     }
 
@@ -50,6 +54,7 @@ export function Notifications() {
       socket.off("user offline", handleOffline);
       socket.off("reminder", handleReminder);
       socket.off("plan:closed", handleClosed);
+      timers.forEach(clearTimeout);
     };
   }, []);
 

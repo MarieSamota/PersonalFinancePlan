@@ -1,11 +1,13 @@
 const Joi = require("joi");
 const { fields } = require("./fields");
 
+const MAX_TAGS = 20;
+
 const goalFields = {
   title: fields.requiredText(100),
   targetAmount: fields.amount.min(1),
   deadline: fields.date.allow(null),
-  tags: Joi.array().items(fields.text(50)).max(20),
+  tags: Joi.array().items(fields.text(50)).max(MAX_TAGS),
 };
 
 const goalCreateSchema = Joi.object({
@@ -42,6 +44,7 @@ const goalQuerySchema = Joi.object({
 });
 
 module.exports = {
+  MAX_TAGS,
   goalCreateSchema,
   goalUpdateSchema,
   contributionCreateSchema,

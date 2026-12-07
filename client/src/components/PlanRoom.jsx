@@ -196,6 +196,11 @@ export function PlanRoom({ planId, user, onBack }) {
         )}
       </div>
 
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       {actionError && (
         <p className="form-error" role="alert">
           {actionError}

@@ -1,25 +1,8 @@
 import { useState } from "react";
 import { login, getErrorMessage } from "../api";
+import { WalletIcon } from "./WalletIcon";
 
-function WalletIcon() {
-  return (
-    <svg
-      width="26"
-      height="26"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
-      <path d="M16 12h3" />
-    </svg>
-  );
-}
-
-export function LoginForm({ onLogin }) {
+export function LoginForm({ notice, onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -43,7 +26,7 @@ export function LoginForm({ onLogin }) {
     <div className="login-page">
       <form className="login-form card" onSubmit={handleSubmit}>
         <div className="login-logo">
-          <WalletIcon />
+          <WalletIcon size={26} />
         </div>
         <h2>Финансы</h2>
         <p className="login-subtitle">
@@ -56,6 +39,7 @@ export function LoginForm({ onLogin }) {
             type="email"
             placeholder="name@example.com"
             autoComplete="email"
+            maxLength={254}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -67,15 +51,16 @@ export function LoginForm({ onLogin }) {
             type="password"
             placeholder="Введите пароль"
             autoComplete="current-password"
+            maxLength={72}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </label>
 
-        {error && (
+        {(error ?? notice) && (
           <p className="form-error" role="alert">
-            {error}
+            {error ?? notice}
           </p>
         )}
 

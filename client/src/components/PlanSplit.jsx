@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatAmount } from "../format";
 
 export function PlanSplit({ items, members, user, closed, onRemind }) {
   const [sentIds, setSentIds] = useState([]);
+  const timers = useRef([]);
+
+  useEffect(() => {
+    const list = timers.current;
+    return () => list.forEach(clearTimeout);
+  }, []);
 
   const total = items.reduce((sum, i) => sum + i.amount, 0);
   const share = members.length > 0 ? total / members.length : 0;
@@ -16,9 +22,11 @@ export function PlanSplit({ items, members, user, closed, onRemind }) {
   async function handleRemind(memberId) {
     if (await onRemind(memberId)) {
       setSentIds((prev) => [...prev, memberId]);
-      setTimeout(() => {
-        setSentIds((prev) => prev.filter((id) => id !== memberId));
-      }, 3000);
+      timers.current.push(
+        setTimeout(() => {
+          setSentIds((prev) => prev.filter((id) => id !== memberId));
+        }, 3000),
+      );
     }
   }
 
@@ -46,7 +54,7 @@ export function PlanSplit({ items, members, user, closed, onRemind }) {
               {m.email}
               {m.id === user.id && " (вы)"}
             </span>
-            <span className="member-paid">оплачено {formatAmount(m.paid)}</span>
+            <span>оплачено {formatAmount(m.paid)}</span>
             <span
               className={`member-balance ${m.balance > 0 ? "plus" : m.balance < 0 ? "minus" : ""}`}
             >

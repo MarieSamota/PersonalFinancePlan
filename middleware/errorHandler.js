@@ -10,11 +10,7 @@ const DB_CHECK_CODES = ["23502", "23514", "22001", "22003"];
 
 function describeError(err) {
   if (err instanceof HttpError) {
-    const body = { error: err.message };
-    if (err.details) {
-      body.details = err.details;
-    }
-    return { status: err.status, body };
+    return { status: err.status, body: { error: err.message } };
   }
   if (err.type === "entity.parse.failed") {
     return { status: 400, body: { error: "Некорректный JSON в теле запроса" } };

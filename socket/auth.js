@@ -1,13 +1,10 @@
-const jwt = require("jsonwebtoken");
+const { verifyToken } = require("../utils/jwt");
 
 function socketAuth(socket, next) {
-  const token = socket.handshake.auth?.token;
-
   try {
-    const { id, email } = jwt.verify(token, process.env.JWT_SECRET);
-    socket.data.user = { id, email };
+    socket.data.user = verifyToken(socket.handshake.auth?.token);
     next();
-  } catch (err) {
+  } catch {
     next(new Error("Unauthorized"));
   }
 }

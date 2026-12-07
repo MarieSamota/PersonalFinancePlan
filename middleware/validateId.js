@@ -1,10 +1,13 @@
 const HttpError = require("../utils/httpError");
-const { MAX_INT } = require("../validators/fields");
+const { parseId } = require("../utils/parseId");
 
 function validateId(req, res, next, value) {
-  if (!/^\d{1,10}$/.test(value) || Number(value) < 1 || Number(value) > MAX_INT) {
+  if (parseId(value) === null) {
     return next(
-      new HttpError(400, `id должен быть целым числом от 1 до ${MAX_INT}`),
+      new HttpError(
+        400,
+        "Номер в адресе должен быть целым положительным числом",
+      ),
     );
   }
   next();

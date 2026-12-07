@@ -1,12 +1,11 @@
 const Joi = require("joi");
+const { isDateOnly } = require("../utils/validators");
 
 const MAX_YEARS = 125;
-const MAX_INT = 2147483647;
 const MAX_AMOUNT = 9999999999.99;
 const HAS_LETTER = /\p{L}/u;
 const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
-const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function checkLetter(value, helpers) {
   if (value !== "" && !HAS_LETTER.test(value)) {
@@ -23,23 +22,12 @@ function checkAmount(value, helpers) {
 }
 
 function checkDate(value, helpers) {
-  const match = DATE_PATTERN.exec(value);
-  if (!match) {
+  if (!isDateOnly(value)) {
     return helpers.error("date.format");
   }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+  const year = Number(value.slice(0, 4));
   if (Math.abs(year - new Date().getFullYear()) > MAX_YEARS) {
     return helpers.error("date.range", { years: MAX_YEARS });
-  }
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    return helpers.error("date.format");
   }
   return value;
 }
@@ -60,4 +48,4 @@ const fields = {
   boolean: Joi.boolean().strict(),
 };
 
-module.exports = { fields, MAX_INT };
+module.exports = { fields };

@@ -1,20 +1,15 @@
 const crypto = require("crypto");
 const db = require("../models/index");
 const { planRoom, userRoom, socketsCount } = require("./rooms");
+const { parseId } = require("../utils/parseId");
 
 const { SharedPlan, PlanMember, PlanItem, PlanMessage, sequelize } = db;
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 6;
 const HISTORY_LIMIT = 50;
-const MAX_INT = 2147483647;
 
 class PlanError extends Error {}
-
-function parseId(value) {
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 && id <= MAX_INT ? id : null;
-}
 
 function generateInviteCode() {
   let code = "";
@@ -51,10 +46,8 @@ function errorMessage(err) {
     return err.message;
   }
   if (err.name === "SequelizeValidationError") {
-    return err.errors
-      .filter((e) => e.type !== "string violation")
-      .map((e) => e.message)
-      .join("; ");
+    const first = err.errors.find((e) => e.type !== "string violation");
+    return first ? first.message : "Некорректные данные";
   }
   console.error(err);
   return "Ошибка сервера";
@@ -136,8 +129,7 @@ function registerPlanHandlers(io, socket) {
     socket.on(event, async (payload, ack) => {
       const reply = typeof ack === "function" ? ack : () => {};
       try {
-        const result = await handler(payload ?? {});
-        reply({ ok: true, ...result });
+        reply(await handler(payload ?? {}));
       } catch (err) {
         reply({ error: errorMessage(err) });
       }
@@ -186,15 +178,16 @@ function registerPlanHandlers(io, socket) {
     if (!plan) {
       throw new PlanError("Купийка с таким кодом не найдена");
     }
+    requireOpen(plan);
 
-    const existing = await PlanMember.findOne({
-      where: { planId: plan.id, userId: user.id },
-    });
-    if (existing) {
-      throw new PlanError("Вы уже участник этой купийки");
+    try {
+      await PlanMember.create({ planId: plan.id, userId: user.id });
+    } catch (err) {
+      if (err.name === "SequelizeUniqueConstraintError") {
+        throw new PlanError("Вы уже участник этой купийки");
+      }
+      throw err;
     }
-
-    await PlanMember.create({ planId: plan.id, userId: user.id });
     io.in(userRoom(user.id)).socketsJoin(planRoom(plan.id));
     io.to(planRoom(plan.id))
       .except(userRoom(user.id))
@@ -249,9 +242,9 @@ function registerPlanHandlers(io, socket) {
     await broadcastItems(item.planId);
     await addEvent(
       item.planId,
-      `Добавлена статья «${item.title}» – ${item.amount.toLocaleString("ru-RU")} Br (${user.email})`,
+      `Добавлена статья «${item.title}» – ${item.amount.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Br (${user.email})`,
     );
-    return { item };
+    return {};
   });
 
   on("item:pay", async ({ planId, itemId }) => {
@@ -335,7 +328,7 @@ function registerPlanHandlers(io, socket) {
       closedAt: plan.closedAt,
     });
     await addEvent(plan.id, `Купийка закрыта – всё оплачено (${user.email})`);
-    return { plan: planDto(plan) };
+    return {};
   });
 
   on("chat message", async ({ planId, text }) => {

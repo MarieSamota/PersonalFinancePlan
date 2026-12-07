@@ -1,5 +1,6 @@
 import { Spinner } from "./Spinner";
 import { ErrorMessage } from "./ErrorMessage";
+import { formatDay, formatNumber } from "../format";
 
 function EditIcon() {
   return (
@@ -75,6 +76,9 @@ export function TransactionList({
   search,
   onSearchChange,
 }) {
+  const filtered =
+    filterType !== "all" || filterRecurring !== "all" || search.trim() !== "";
+
   return (
     <div className="transaction-list card">
       <div className="filters">
@@ -97,6 +101,7 @@ export function TransactionList({
         <input
           type="text"
           placeholder="Поиск по категории и описанию"
+          maxLength={100}
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
         />
@@ -114,7 +119,7 @@ export function TransactionList({
               <li key={t.id} className={isDeleting ? `${t.type} pending` : t.type}>
                 <span className="amount" title={t.amount}>
                   {t.type === "income" ? "+" : "-"}
-                  {Number(t.amount).toLocaleString("ru-RU")}
+                  {formatNumber(t.amount)}
                 </span>
                 <span className="category" title={t.category}>
                   <span className="category-text">{t.category}</span>
@@ -124,13 +129,13 @@ export function TransactionList({
                     </span>
                   )}
                 </span>
-                <span className="date">{t.date}</span>
+                <span className="date">{formatDay(t.date)}</span>
                 <span className="description" title={t.description}>
                   {t.description}
                 </span>
                 <div className="actions">
                   <button
-                    onClick={() => onEdit(t.id)}
+                    onClick={() => onEdit(t)}
                     disabled={isDeleting}
                     aria-label="Изменить"
                   >
@@ -148,7 +153,11 @@ export function TransactionList({
             );
           })}
           {items.length === 0 && (
-            <li className="empty">Нет транзакций по заданному фильтру</li>
+            <li className="empty">
+              {filtered
+                ? "Нет транзакций по заданному фильтру"
+                : "Транзакций пока нет"}
+            </li>
           )}
         </ul>
       )}

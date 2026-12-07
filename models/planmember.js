@@ -25,6 +25,7 @@ module.exports = (sequelize, DataTypes) => {
     {
       sequelize,
       modelName: "PlanMember",
+      indexes: [{ unique: true, fields: ["planId", "userId"] }],
     },
   );
   return PlanMember;

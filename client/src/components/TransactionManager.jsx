@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   fetchItems,
   addItem,
@@ -11,57 +11,42 @@ import { TransactionForm } from "./TransactionForm";
 import { TransactionList } from "./TransactionList";
 import { Stats } from "./Stats";
 
-function notifyError(message, err) {
-  if (err.response?.status === 401) return;
-  alert(`${message}: ${getErrorMessage(err)}`);
+function sumByType(items, type) {
+  return items
+    .filter((t) => t.type === type)
+    .reduce((sum, t) => sum + Number(t.amount), 0);
 }
 
 export function TransactionManager() {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [editingId, setEditingId] = useState(null);
+  const [loaded, setLoaded] = useState({ key: null, error: null });
+  const [reloadKey, setReloadKey] = useState(0);
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deletingIds, setDeletingIds] = useState([]);
+  const [actionError, setActionError] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [filterRecurring, setFilterRecurring] = useState("all");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
-  const [stats, setStats] = useState({ income: 0, expense: 0, balance: 0 });
 
-  const loadItems = useCallback(
-    async (signal) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await fetchItems(debouncedSearch, signal);
-        setItems(response.data);
-        setEditingId(null);
-      } catch (err) {
-        if (signal?.aborted) return;
-        setError(getErrorMessage(err));
-      } finally {
-        if (!signal?.aborted) setLoading(false);
-      }
-    },
-    [debouncedSearch],
-  );
+  const requestKey = `${reloadKey}:${debouncedSearch}`;
+  const loading = loaded.key !== requestKey;
+  const error = loading ? null : loaded.error;
 
   useEffect(() => {
     const controller = new AbortController();
-    loadItems(controller.signal);
+    fetchItems(debouncedSearch, controller.signal)
+      .then((response) => {
+        setItems(response.data);
+        setLoaded({ key: requestKey, error: null });
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setLoaded({ key: requestKey, error: getErrorMessage(err) });
+      });
     return () => controller.abort();
-  }, [loadItems]);
-
-  useEffect(() => {
-    const income = items
-      .filter((t) => t.type === "income")
-      .reduce((sum, t) => sum + Number(t.amount), 0);
-    const expense = items
-      .filter((t) => t.type === "expense")
-      .reduce((sum, t) => sum + Number(t.amount), 0);
-    setStats({ income, expense, balance: income - expense });
-  }, [items]);
+  }, [debouncedSearch, requestKey]);
 
   const filteredItems = items.filter(
     (t) =>
@@ -71,31 +56,23 @@ export function TransactionManager() {
         (filterRecurring === "oneoff" && !t.isRecurring)),
   );
 
-  const editingItem = items.find((t) => t.id === editingId) ?? null;
+  const income = sumByType(filteredItems, "income");
+  const expense = sumByType(filteredItems, "expense");
+
+  function showError(message, err) {
+    if (err.response?.status === 401) return;
+    setActionError(`${message}: ${getErrorMessage(err)}`);
+  }
 
   async function handleAdd(data) {
     setSaving(true);
+    setActionError(null);
     try {
       const response = await addItem(data);
       setItems((prev) => [...prev, response.data]);
       return true;
     } catch (err) {
-      notifyError("Не удалось добавить транзакцию", err);
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleUpdate(id, data) {
-    setSaving(true);
-    try {
-      const response = await updateItem(id, data);
-      setItems((prev) => prev.map((t) => (t.id === id ? response.data : t)));
-      setEditingId(null);
-      return true;
-    } catch (err) {
-      notifyError("Не удалось сохранить изменения", err);
+      showError("Не удалось добавить транзакцию", err);
       return false;
     } finally {
       setSaving(false);
@@ -104,11 +81,31 @@ export function TransactionManager() {
 
   function removeFromList(id) {
     setItems((prev) => prev.filter((t) => t.id !== id));
-    setEditingId((current) => (current === id ? null : current));
+    setEditing((current) => (current?.id === id ? null : current));
+  }
+
+  async function handleUpdate(id, data) {
+    setSaving(true);
+    setActionError(null);
+    try {
+      const response = await updateItem(id, data);
+      setItems((prev) => prev.map((t) => (t.id === id ? response.data : t)));
+      setEditing(null);
+      return true;
+    } catch (err) {
+      if (err.response?.status === 404) {
+        removeFromList(id);
+      }
+      showError("Не удалось сохранить изменения", err);
+      return false;
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleDelete(id) {
     setDeletingIds((prev) => [...prev, id]);
+    setActionError(null);
     try {
       await deleteItem(id);
       removeFromList(id);
@@ -116,7 +113,7 @@ export function TransactionManager() {
       if (err.response?.status === 404) {
         removeFromList(id);
       } else {
-        notifyError("Не удалось удалить транзакцию", err);
+        showError("Не удалось удалить транзакцию", err);
       }
     } finally {
       setDeletingIds((prev) => prev.filter((d) => d !== id));
@@ -124,30 +121,31 @@ export function TransactionManager() {
   }
 
   function handleSubmit(data) {
-    return editingItem ? handleUpdate(editingId, data) : handleAdd(data);
+    return editing ? handleUpdate(editing.id, data) : handleAdd(data);
   }
 
   return (
     <>
-      <Stats
-        income={stats.income}
-        expense={stats.expense}
-        balance={stats.balance}
-      />
+      <Stats income={income} expense={expense} balance={income - expense} />
+      {actionError && (
+        <p className="form-error" role="alert">
+          {actionError}
+        </p>
+      )}
       <TransactionForm
-        key={editingId ?? "new"}
-        initialValues={editingItem}
+        key={editing?.id ?? "new"}
+        initialValues={editing}
         saving={saving}
         onSubmit={handleSubmit}
-        onCancel={() => setEditingId(null)}
+        onCancel={() => setEditing(null)}
       />
       <TransactionList
         items={filteredItems}
         loading={loading}
         error={error}
-        onRetry={() => loadItems()}
+        onRetry={() => setReloadKey((key) => key + 1)}
         deletingIds={deletingIds}
-        onEdit={setEditingId}
+        onEdit={setEditing}
         onDelete={handleDelete}
         filterType={filterType}
         onFilterTypeChange={setFilterType}

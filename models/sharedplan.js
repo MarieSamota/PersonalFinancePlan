@@ -1,9 +1,11 @@
 "use strict";
 const { Model } = require("sequelize");
+const { trimSetter } = require("../utils/validators");
 
 module.exports = (sequelize, DataTypes) => {
   class SharedPlan extends Model {
     static associate(models) {
+      SharedPlan.belongsTo(models.User, { as: "owner", foreignKey: "ownerId" });
       SharedPlan.hasMany(models.PlanMember, {
         as: "members",
         foreignKey: "planId",
@@ -23,12 +25,7 @@ module.exports = (sequelize, DataTypes) => {
       title: {
         type: DataTypes.STRING(100),
         allowNull: false,
-        set(value) {
-          this.setDataValue(
-            "title",
-            typeof value === "string" ? value.trim() : value,
-          );
-        },
+        set: trimSetter("title"),
         validate: {
           notNull: { msg: "Название купийки обязательно" },
           isString(value) {
@@ -46,6 +43,7 @@ module.exports = (sequelize, DataTypes) => {
       inviteCode: {
         type: DataTypes.STRING(6),
         allowNull: false,
+        unique: true,
       },
       ownerId: {
         type: DataTypes.INTEGER,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { setUnauthorizedHandler, getTokenUser } from "./api";
+import { setUnauthorizedHandler, getTokenUser, isTokenAlive } from "./api";
 import { useSocketConnection } from "./hooks/useSocketConnection";
 import { LoginForm } from "./components/LoginForm";
 import { TransactionManager } from "./components/TransactionManager";
@@ -7,31 +7,47 @@ import { SharedPlans } from "./components/SharedPlans";
 import { Notifications } from "./components/Notifications";
 import "./App.css";
 
+function loadToken() {
+  const saved = localStorage.getItem("token");
+  if (saved && isTokenAlive(saved)) {
+    return saved;
+  }
+  localStorage.removeItem("token");
+  return null;
+}
+
 function App() {
-  const [token, setToken] = useState(() => localStorage.getItem("token"));
+  const [token, setToken] = useState(loadToken);
+  const [notice, setNotice] = useState(null);
   const [view, setView] = useState("transactions");
   const user = useMemo(() => (token ? getTokenUser(token) : null), [token]);
-
-  useEffect(() => {
-    setUnauthorizedHandler(() => setToken(null));
-  }, []);
 
   const handleLogout = useCallback(() => {
     localStorage.removeItem("token");
     setToken(null);
   }, []);
 
-  const connected = useSocketConnection(token, handleLogout);
+  const handleExpired = useCallback(() => {
+    handleLogout();
+    setNotice("Сессия истекла, войдите снова");
+  }, [handleLogout]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(handleExpired);
+  }, [handleExpired]);
+
+  const connected = useSocketConnection(token, handleExpired);
 
   function handleLogin(newToken) {
     localStorage.setItem("token", newToken);
     setToken(newToken);
+    setNotice(null);
   }
 
   if (!token) {
     return (
       <div className="app">
-        <LoginForm onLogin={handleLogin} />
+        <LoginForm notice={notice} onLogin={handleLogin} />
       </div>
     );
   }

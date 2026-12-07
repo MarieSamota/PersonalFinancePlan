@@ -1,6 +1,11 @@
 "use strict";
 const { Model } = require("sequelize");
-const { isDateOnly, toNumber } = require("../utils/validators");
+const {
+  isAmount,
+  isDateOnly,
+  toNumber,
+  trimSetter,
+} = require("../utils/validators");
 const { today } = require("../utils/dates");
 
 module.exports = (sequelize, DataTypes) => {
@@ -26,9 +31,15 @@ module.exports = (sequelize, DataTypes) => {
         },
         validate: {
           notNull: { msg: "Сумма взноса обязательна" },
-          isDecimal: { msg: "Сумма взноса должна быть числом" },
+          amountFormat(value) {
+            if (!isAmount(value)) {
+              throw new Error(
+                "Сумма взноса должна быть числом (не больше 2 знаков после запятой)",
+              );
+            }
+          },
           min: { args: [0.01], msg: "Сумма взноса должна быть больше нуля" },
-          max: { args: [9999999999], msg: "Сумма взноса слишком большая" },
+          max: { args: [9999999999.99], msg: "Сумма взноса слишком большая" },
         },
       },
       date: {
@@ -48,12 +59,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING(200),
         allowNull: false,
         defaultValue: "",
-        set(value) {
-          this.setDataValue(
-            "note",
-            typeof value === "string" ? value.trim() : value,
-          );
-        },
+        set: trimSetter("note"),
         validate: {
           notNull: { msg: "Комментарий к взносу не может быть null" },
           len: {

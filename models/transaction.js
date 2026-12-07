@@ -1,5 +1,7 @@
 "use strict";
 const { Model } = require("sequelize");
+const { toNumber } = require("../utils/validators");
+
 module.exports = (sequelize, DataTypes) => {
   class Transaction extends Model {
     static associate(models) {
@@ -15,6 +17,9 @@ module.exports = (sequelize, DataTypes) => {
       amount: {
         type: DataTypes.DECIMAL(12, 2),
         allowNull: false,
+        get() {
+          return toNumber(this.getDataValue("amount"));
+        },
       },
       type: {
         type: DataTypes.STRING(10),

@@ -5,7 +5,7 @@ export function TransactionForm({ initialValues, saving, onSubmit, onCancel }) {
   const [type, setType] = useState(initialValues?.type ?? "expense");
   const [category, setCategory] = useState(initialValues?.category ?? "");
   const [date, setDate] = useState(
-    initialValues?.date ?? new Date().toISOString().slice(0, 10),
+    initialValues?.date ?? new Date().toLocaleDateString("sv-SE"),
   );
   const [description, setDescription] = useState(
     initialValues?.description ?? "",
@@ -16,7 +16,6 @@ export function TransactionForm({ initialValues, saving, onSubmit, onCancel }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!amount || !category) return;
 
     const ok = await onSubmit({
       amount: Number(amount),
@@ -52,6 +51,7 @@ export function TransactionForm({ initialValues, saving, onSubmit, onCancel }) {
         <input
           type="text"
           placeholder="Категория"
+          maxLength={50}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           required
@@ -64,6 +64,7 @@ export function TransactionForm({ initialValues, saving, onSubmit, onCancel }) {
         <input
           type="text"
           placeholder="Описание"
+          maxLength={200}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           className="form-fields-full"

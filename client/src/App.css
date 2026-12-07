@@ -366,6 +366,11 @@ button:disabled {
   background: rgba(207, 34, 46, 0.08);
   color: #cf222e;
   font-size: 14px;
+  white-space: pre-line;
+}
+
+.app > .form-error {
+  margin-bottom: 20px;
 }
 
 .spinner-wrap {
@@ -400,6 +405,7 @@ button:disabled {
 .error-message p {
   margin: 0 0 12px;
   color: #cf222e;
+  white-space: pre-line;
 }
 
 .transaction-list li.pending {

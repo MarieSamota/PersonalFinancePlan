@@ -8,8 +8,21 @@ function isDateOnly(value) {
   );
 }
 
+function isAmount(value) {
+  return (
+    (typeof value === "number" || typeof value === "string") &&
+    /^-?\d+(\.\d{1,2})?$/.test(String(value))
+  );
+}
+
+function trimSetter(field) {
+  return function set(value) {
+    this.setDataValue(field, typeof value === "string" ? value.trim() : value);
+  };
+}
+
 function toNumber(value) {
   return value === null || value === undefined ? value : Number(value);
 }
 
-module.exports = { isDateOnly, toNumber };
+module.exports = { isAmount, isDateOnly, toNumber, trimSetter };

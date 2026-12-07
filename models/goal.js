@@ -1,10 +1,16 @@
 "use strict";
 const { Model } = require("sequelize");
-const { isDateOnly, toNumber } = require("../utils/validators");
+const {
+  isAmount,
+  isDateOnly,
+  toNumber,
+  trimSetter,
+} = require("../utils/validators");
 
 module.exports = (sequelize, DataTypes) => {
   class Goal extends Model {
     static associate(models) {
+      Goal.belongsTo(models.User, { as: "user", foreignKey: "userId" });
       Goal.hasMany(models.GoalContribution, {
         as: "contributions",
         foreignKey: "goalId",
@@ -32,12 +38,7 @@ module.exports = (sequelize, DataTypes) => {
       title: {
         type: DataTypes.STRING(100),
         allowNull: false,
-        set(value) {
-          this.setDataValue(
-            "title",
-            typeof value === "string" ? value.trim() : value,
-          );
-        },
+        set: trimSetter("title"),
         validate: {
           notNull: { msg: "Название цели обязательно" },
           isString(value) {
@@ -60,9 +61,15 @@ module.exports = (sequelize, DataTypes) => {
         },
         validate: {
           notNull: { msg: "Сумма цели обязательна" },
-          isDecimal: { msg: "Сумма цели должна быть числом" },
+          amountFormat(value) {
+            if (!isAmount(value)) {
+              throw new Error(
+                "Сумма цели должна быть числом (не больше 2 знаков после запятой)",
+              );
+            }
+          },
           min: { args: [1], msg: "Сумма цели должна быть не меньше 1" },
-          max: { args: [9999999999], msg: "Сумма цели слишком большая" },
+          max: { args: [9999999999.99], msg: "Сумма цели слишком большая" },
         },
       },
       deadline: {

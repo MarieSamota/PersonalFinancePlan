@@ -7,6 +7,15 @@ module.exports = (sequelize, DataTypes) => {
         as: "transactions",
         foreignKey: "userId",
       });
+      User.hasMany(models.Goal, { as: "goals", foreignKey: "userId" });
+      User.hasMany(models.SharedPlan, {
+        as: "ownedPlans",
+        foreignKey: "ownerId",
+      });
+      User.hasMany(models.PlanMember, {
+        as: "memberships",
+        foreignKey: "userId",
+      });
     }
   }
   User.init(
@@ -26,6 +35,12 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: false,
       },
       emailVerificationToken: DataTypes.STRING,
+      failedLoginAttempts: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+      },
+      lockedUntil: DataTypes.DATE,
     },
     {
       sequelize,

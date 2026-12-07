@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+const { verifyToken } = require("../utils/jwt");
 
 function auth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -7,13 +7,10 @@ function auth(req, res, next) {
     return res.status(401).json({ error: "Токен не предоставлен" });
   }
 
-  const token = authHeader.slice("Bearer ".length);
-
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
+    req.user = verifyToken(authHeader.slice("Bearer ".length));
     next();
-  } catch (err) {
+  } catch {
     return res.status(401).json({ error: "Неверный или просроченный токен" });
   }
 }

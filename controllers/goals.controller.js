@@ -1,35 +1,20 @@
 const { Op } = require("sequelize");
 const db = require("../models/index");
+const { escapeLike } = require("../utils/escapeLike");
+const { MAX_TAGS } = require("../validators/goal.schema");
 
 const { Goal, GoalContribution, sequelize } = db;
 
-const GOAL_FIELDS = ["title", "targetAmount", "deadline", "tags"];
-const CONTRIBUTION_FIELDS = ["amount", "date", "note"];
-
-function pick(body, fields) {
-  const data = {};
-  for (const field of fields) {
-    if (body[field] !== undefined) {
-      data[field] = body[field];
-    }
-  }
-  return data;
-}
-
 function normalizeTag(tag) {
-  return String(tag).trim().toLowerCase();
+  return tag.trim().toLowerCase();
 }
 
 function goalData(body) {
-  const data = pick(body, GOAL_FIELDS);
+  const data = { ...body };
   if (data.tags !== undefined) {
     data.tags = [...new Set(data.tags.map(normalizeTag))];
   }
   return data;
-}
-
-function escapeLike(text) {
-  return text.replace(/[\\%_]/g, "\\$&");
 }
 
 function savedAmountCompare(operator) {
@@ -142,7 +127,7 @@ async function remove(req, res) {
   }
 
   await goal.destroy();
-  res.status(200).json(goal);
+  res.status(204).end();
 }
 
 async function addContribution(req, res) {
@@ -154,7 +139,7 @@ async function addContribution(req, res) {
   }
 
   await GoalContribution.create({
-    ...pick(req.body, CONTRIBUTION_FIELDS),
+    ...req.body,
     goalId: goal.id,
   });
   res.status(201).json(await Goal.findOwn(id, req.user.id));
@@ -170,7 +155,7 @@ async function updateContribution(req, res) {
     return res.status(404).json({ error: "Цель или взнос не найдены" });
   }
 
-  await contribution.update(pick(req.body, CONTRIBUTION_FIELDS));
+  await contribution.update(req.body);
   res.status(200).json(goal);
 }
 
@@ -198,6 +183,11 @@ async function addTag(req, res) {
   }
 
   if (!goal.tags.includes(tag)) {
+    if (goal.tags.length >= MAX_TAGS) {
+      return res
+        .status(400)
+        .json({ error: `У цели не больше ${MAX_TAGS} тегов` });
+    }
     await goal.update({ tags: [...goal.tags, tag] });
   }
   res.status(200).json(goal);

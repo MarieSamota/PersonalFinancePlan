@@ -62,6 +62,7 @@ export function PlanItems({
           <form className="inline-form" onSubmit={handleSubmit}>
             <input
               placeholder="Что покупаем"
+              maxLength={100}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />

@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const db = require("../models/index");
 const { today } = require("../utils/dates");
+const { escapeLike } = require("../utils/escapeLike");
 
 const { Transaction } = db;
 
@@ -23,10 +24,10 @@ async function getAll(req, res) {
     where.type = type;
   }
   if (category !== undefined) {
-    where.category = { [Op.iLike]: category };
+    where.category = { [Op.iLike]: escapeLike(category) };
   }
   if (search) {
-    const pattern = `%${search.replace(/[\%_]/g, "\$&")}%`;
+    const pattern = `%${escapeLike(search)}%`;
     where[Op.or] = [
       { category: { [Op.iLike]: pattern } },
       { description: { [Op.iLike]: pattern } },

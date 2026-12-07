@@ -1,33 +1,63 @@
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
+const { Op, UniqueConstraintError } = require("sequelize");
 const db = require("../models/index");
+const { signToken } = require("../utils/jwt");
+const { sendVerificationEmail } = require("../utils/mailer");
+const HttpError = require("../utils/httpError");
 
 const { User } = db;
+
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCK_MINUTES = 5;
+
+function emailTaken(res) {
+  return res
+    .status(409)
+    .json({ error: "Пользователь с таким email уже зарегистрирован" });
+}
+
+function lockedMessage(lockedUntil) {
+  const minutes = Math.ceil((lockedUntil - Date.now()) / 60000);
+  return `Вход временно заблокирован из-за неудачных попыток. Попробуйте через ${minutes} мин.`;
+}
 
 async function register(req, res) {
   const { email, password } = req.body;
 
   const existing = await User.findOne({ where: { email } });
   if (existing) {
-    return res
-      .status(400)
-      .json({ error: "Пользователь с таким email уже зарегистрирован" });
+    return emailTaken(res);
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
   const emailVerificationToken = crypto.randomBytes(32).toString("hex");
 
-  const user = await User.create({
-    email,
-    passwordHash,
-    isVerified: false,
-    emailVerificationToken,
-  });
+  let user;
+  try {
+    user = await User.create({
+      email,
+      passwordHash,
+      isVerified: false,
+      emailVerificationToken,
+    });
+  } catch (err) {
+    if (err instanceof UniqueConstraintError) {
+      return emailTaken(res);
+    }
+    throw err;
+  }
 
-  console.log(
-    `Подтверждение email для ${email}: http://localhost:3000/auth/verify-email/${emailVerificationToken}`,
-  );
+  try {
+    await sendVerificationEmail(email, emailVerificationToken);
+  } catch (err) {
+    console.error(`Не удалось отправить письмо на ${email}: ${err.message}`);
+    await user.destroy();
+    throw new HttpError(
+      503,
+      "Не удалось отправить письмо с подтверждением. Попробуйте позже",
+    );
+  }
 
   res
     .status(201)
@@ -42,20 +72,35 @@ async function login(req, res) {
     return res.status(401).json({ error: "Неверный email или пароль" });
   }
 
+  if (user.lockedUntil > new Date()) {
+    return res.status(429).json({ error: lockedMessage(user.lockedUntil) });
+  }
+
   const passwordMatches = await bcrypt.compare(password, user.passwordHash);
   if (!passwordMatches) {
+    await user.increment("failedLoginAttempts", {
+      where: { failedLoginAttempts: { [Op.lt]: MAX_LOGIN_ATTEMPTS } },
+    });
+    await user.reload();
+    if (user.failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
+      await user.update({
+        failedLoginAttempts: 0,
+        lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60000),
+      });
+      return res.status(429).json({ error: lockedMessage(user.lockedUntil) });
+    }
     return res.status(401).json({ error: "Неверный email или пароль" });
+  }
+
+  if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+    await user.update({ failedLoginAttempts: 0, lockedUntil: null });
   }
 
   if (!user.isVerified) {
     return res.status(403).json({ error: "Email не подтверждён" });
   }
 
-  const token = jwt.sign(
-    { id: user.id, email: user.email },
-    process.env.JWT_SECRET,
-    { expiresIn: "1h" },
-  );
+  const token = signToken(user);
 
   res.status(200).json({ token });
 }

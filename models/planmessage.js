@@ -1,5 +1,6 @@
 "use strict";
 const { Model } = require("sequelize");
+const { trimSetter } = require("../utils/validators");
 
 module.exports = (sequelize, DataTypes) => {
   class PlanMessage extends Model {
@@ -34,12 +35,7 @@ module.exports = (sequelize, DataTypes) => {
       text: {
         type: DataTypes.STRING(500),
         allowNull: false,
-        set(value) {
-          this.setDataValue(
-            "text",
-            typeof value === "string" ? value.trim() : value,
-          );
-        },
+        set: trimSetter("text"),
         validate: {
           notNull: { msg: "Сообщение не может быть пустым" },
           isString(value) {

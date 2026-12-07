@@ -61,6 +61,7 @@ export function PlanFeed({ planId, messages, typingEmail, closed, onSend }) {
           <form className="inline-form" onSubmit={handleSubmit}>
             <input
               placeholder="Сообщение участникам"
+              maxLength={500}
               value={text}
               onChange={handleChange}
             />

@@ -1,6 +1,6 @@
 "use strict";
 const { Model } = require("sequelize");
-const { toNumber } = require("../utils/validators");
+const { isAmount, toNumber, trimSetter } = require("../utils/validators");
 
 module.exports = (sequelize, DataTypes) => {
   class PlanItem extends Model {
@@ -9,6 +9,8 @@ module.exports = (sequelize, DataTypes) => {
         as: "plan",
         foreignKey: "planId",
       });
+      PlanItem.belongsTo(models.User, { as: "addedBy", foreignKey: "addedById" });
+      PlanItem.belongsTo(models.User, { as: "paidBy", foreignKey: "paidById" });
     }
   }
   PlanItem.init(
@@ -20,12 +22,7 @@ module.exports = (sequelize, DataTypes) => {
       title: {
         type: DataTypes.STRING(100),
         allowNull: false,
-        set(value) {
-          this.setDataValue(
-            "title",
-            typeof value === "string" ? value.trim() : value,
-          );
-        },
+        set: trimSetter("title"),
         validate: {
           notNull: { msg: "Название статьи обязательно" },
           isString(value) {
@@ -49,14 +46,14 @@ module.exports = (sequelize, DataTypes) => {
         validate: {
           notNull: { msg: "Сумма статьи обязательна" },
           amountFormat(value) {
-            if (!/^-?\d+(\.\d{1,2})?$/.test(String(value))) {
+            if (!isAmount(value)) {
               throw new Error(
                 "Сумма статьи должна быть числом (не больше 2 знаков после запятой)",
               );
             }
           },
           min: { args: [0.01], msg: "Сумма статьи должна быть больше нуля" },
-          max: { args: [9999999999], msg: "Сумма статьи слишком большая" },
+          max: { args: [9999999999.99], msg: "Сумма статьи слишком большая" },
         },
       },
       addedById: {

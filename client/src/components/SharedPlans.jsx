@@ -83,7 +83,7 @@ export function SharedPlans({ user }) {
 
   return (
     <div className="plans">
-      <div className="card plans-actions">
+      <div className="card">
         <h2>Купийка</h2>
         <p className="plans-subtitle">
           Общий план расходов для семьи, друзей или коллег: статьи, кто что
@@ -92,6 +92,7 @@ export function SharedPlans({ user }) {
         <form className="inline-form" onSubmit={handleCreate}>
           <input
             placeholder="Например, Отпуск в Грузии"
+            maxLength={100}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
