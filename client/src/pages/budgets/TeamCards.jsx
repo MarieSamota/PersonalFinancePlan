@@ -1,9 +1,11 @@
 import { useId, useState } from "react";
+import { Dot } from "../../ui/Dot";
 import { Icon } from "../../ui/Icon";
-import { teamColor, tileVar } from "../../ui/colors";
-import { plural } from "../../format";
+import { Money } from "../../ui/Money";
+import { categoryColor, teamColor, tileVar } from "../../ui/colors";
+import { formatDay, formatDayShort, plural, today } from "../../format";
 import { CopyButton } from "./CopyButton";
-import { personColor } from "../../ui/people";
+import { personColor, personName } from "../../ui/people";
 
 function membersText(count) {
   return `${count} ${plural(count, "участник", "участника", "участников")}`;
@@ -72,7 +74,7 @@ export function TeamsCard({ teams, onOpen, onCreate, onJoin }) {
   );
 }
 
-export function TeamCard({ team, userId, onRemove, onLeave }) {
+export function TeamCard({ team, userId, onRename, onRemove, onLeave }) {
   const owner = team.role === "owner";
 
   return (
@@ -85,6 +87,17 @@ export function TeamCard({ team, userId, onRemove, onLeave }) {
           <h2 className="bud-side-title">{team.title}</h2>
           <span className="bud-team-sub">{membersText(team.members.length)}</span>
         </div>
+        {owner && onRename && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Переименовать команду"
+            title="Переименовать"
+            onClick={onRename}
+          >
+            <Icon name="pen" size={18} stroke={2.4} />
+          </button>
+        )}
       </div>
       <div className="bud-invite">
         <div>
@@ -128,6 +141,53 @@ export function TeamCard({ team, userId, onRemove, onLeave }) {
         <Icon name={owner ? "trash" : "logout"} size={16} stroke={2.2} />
         {owner ? "Удалить команду" : "Выйти из команды"}
       </button>
+    </section>
+  );
+}
+
+export function TeamTransactionsCard({ transactions, userId }) {
+  const year = today().slice(0, 4);
+
+  return (
+    <section className="card bud-tx-card">
+      <div className="card-head">
+        <h2 className="card-title">Расходы команды</h2>
+        {transactions.length > 0 && (
+          <span className="caption muted">
+            {transactions.length} {plural(transactions.length, "запись", "записи", "записей")}
+          </span>
+        )}
+      </div>
+      {transactions.length === 0 ? (
+        <p className="muted bud-tx-empty">Расходов команды пока нет</p>
+      ) : (
+        <ul className="bud-tx-list">
+          {transactions.map((t) => {
+            const title = t.description || t.category;
+            const date = t.date.slice(0, 4) === year ? formatDayShort(t.date) : formatDay(t.date);
+            const author = t.user?.email ? personName(t.user.email) : "";
+            return (
+              <li key={t.id} className="bud-tx-row">
+                <Dot color={categoryColor(t.category)} />
+                <div className="bud-tx-text">
+                  <span className="bud-tx-title">{title}</span>
+                  <span className="bud-tx-meta">
+                    {t.description && <span>{t.category}</span>}
+                    {author && (
+                      <span>
+                        {author}
+                        {t.userId === userId && " (вы)"}
+                      </span>
+                    )}
+                    <span>{date}</span>
+                  </span>
+                </div>
+                <Money className="bud-tx-sum" value={-Number(t.amount)} sign />
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

@@ -55,7 +55,7 @@ function ItemRow({ goal, item, userId, onChange, onDelete }) {
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const { busy, error, setError, run } = useRequest(onChange);
-  const bought = item.boughtById !== null;
+  const bought = item.boughtAmount !== null;
   const canEdit = goal.userId === userId || item.addedById === userId;
   const plan = item.plannedAmount ? formatNumber(item.plannedAmount) : "";
 
@@ -93,7 +93,7 @@ function ItemRow({ goal, item, userId, onChange, onDelete }) {
   }
 
   let note = "нужно купить";
-  if (bought) note = `Оплата: ${personName(item.boughtBy?.email ?? "")}`;
+  if (bought) note = item.boughtBy ? `Оплата: ${personName(item.boughtBy.email)}` : "Оплата: бывший участник";
 
   return (
     <li className="gl-shop-item">
@@ -266,9 +266,9 @@ function AddItem({ goalId, onChange }) {
 }
 
 export function Shopping({ goal, userId, onChange, onDelete }) {
-  const bought = goal.items.filter((i) => i.boughtById !== null).length;
+  const bought = goal.items.filter((i) => i.boughtAmount !== null).length;
   const rest = goal.items
-    .filter((i) => i.boughtById === null)
+    .filter((i) => i.boughtAmount === null)
     .reduce((total, i) => total + (i.plannedAmount ?? 0), 0);
 
   return (

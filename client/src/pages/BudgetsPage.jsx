@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { socket } from "../socket";
 import { useAuth } from "../hooks/useAuth";
 import { useNotice } from "../hooks/useNotice";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { PageHead } from "../ui/PageHead";
 import { Icon } from "../ui/Icon";
 import { Money } from "../ui/Money";
@@ -15,6 +16,7 @@ import {
   deleteTeam,
   fetchBudgets,
   fetchTeam,
+  fetchTeamTransactions,
   fetchTeams,
   getErrorMessage,
   joinTeam,
@@ -23,8 +25,8 @@ import {
 } from "../api";
 import { BudgetCard } from "./budgets/BudgetCard";
 import { LimitDialog } from "./budgets/LimitDialog";
-import { TeamCard, TeamsCard } from "./budgets/TeamCards";
-import { ConfirmDialog, CreateTeamDialog, JoinDialog } from "./budgets/TeamDialogs";
+import { TeamCard, TeamTransactionsCard, TeamsCard } from "./budgets/TeamCards";
+import { CreateTeamDialog, JoinDialog, RenameTeamDialog } from "./budgets/TeamDialogs";
 import "./budgets/budgets.css";
 
 function subtitle() {
@@ -59,11 +61,21 @@ export function BudgetsPage() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    Promise.all([fetchTeams(signal), fetchBudgets(teamId, signal), teamId ? fetchTeam(teamId, signal) : null])
-      .then(([teamsRes, overviewRes, teamRes]) =>
+    Promise.all([
+      fetchTeams(signal),
+      fetchBudgets(teamId, signal),
+      teamId ? fetchTeam(teamId, signal) : null,
+      teamId ? fetchTeamTransactions(teamId, signal) : null,
+    ])
+      .then(([teamsRes, overviewRes, teamRes, txRes]) =>
         setState({
           key: requestKey,
-          data: { teams: teamsRes.data, overview: overviewRes.data, team: teamRes?.data ?? null },
+          data: {
+            teams: teamsRes.data,
+            overview: overviewRes.data,
+            team: teamRes?.data ?? null,
+            transactions: txRes?.data ?? [],
+          },
           error: null,
         }),
       )
@@ -125,24 +137,50 @@ export function BudgetsPage() {
       );
     }
 
+    function onTransaction({ teamId: id, action, transaction }) {
+      if (id !== teamId) return;
+      setState((prev) => {
+        if (!prev.data) return prev;
+        const list = prev.data.transactions ?? [];
+        let next;
+        if (action === "deleted") {
+          next = list.filter((t) => t.id !== transaction.id);
+        } else if (list.some((t) => t.id === transaction.id)) {
+          next = list.map((t) => (t.id === transaction.id ? transaction : t));
+        } else {
+          next = [transaction, ...list];
+        }
+        next.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+        return { ...prev, data: { ...prev.data, transactions: next } };
+      });
+    }
+
+    function onUserChanged({ scope }) {
+      if (!teamId && (scope === "budgets" || scope === "transactions")) refresh();
+    }
+
     const onOnline = ({ userId }) => setOnline(userId, true);
     const onOffline = ({ userId }) => setOnline(userId, false);
 
     socket.on("team:budgets", onBudgets);
+    socket.on("team:transaction", onTransaction);
     socket.on("team:member-joined", refresh);
     socket.on("team:member-left", onLeft);
     socket.on("team:updated", refresh);
     socket.on("team:deleted", onDeleted);
     socket.on("team:online", onOnline);
     socket.on("team:offline", onOffline);
+    socket.on("user:changed", onUserChanged);
     return () => {
       socket.off("team:budgets", onBudgets);
+      socket.off("team:transaction", onTransaction);
       socket.off("team:member-joined", refresh);
       socket.off("team:member-left", onLeft);
       socket.off("team:updated", refresh);
       socket.off("team:deleted", onDeleted);
       socket.off("team:online", onOnline);
       socket.off("team:offline", onOffline);
+      socket.off("user:changed", onUserChanged);
     };
   }, [teamId, user.id, setSearchParams, setNotice]);
 
@@ -159,6 +197,7 @@ export function BudgetsPage() {
   const canEdit = Boolean(overview?.canEdit);
   const active = overview?.budgets.filter((b) => b.status === "active") ?? [];
   const upcoming = overview?.budgets.filter((b) => b.status === "upcoming") ?? [];
+  const ended = overview?.budgets.filter((b) => b.status === "ended") ?? [];
   const totals = overview?.totals;
   const owners = [{ id: null, title: "Мой" }, ...teams.filter((t) => t.role === "owner")];
   const editing = dialog?.type === "limit" && dialog.id ? overview?.budgets.find((b) => b.id === dialog.id) : null;
@@ -287,7 +326,7 @@ export function BudgetsPage() {
               <span>{hint}</span>
             </div>
 
-            {active.length + upcoming.length === 0 ? (
+            {active.length + upcoming.length + ended.length === 0 ? (
               <section className="card bud-state">
                 <span className="bud-state-icon" style={{ background: tileVar("sage") }}>
                   <Icon name="target" size={30} stroke={2.2} />
@@ -353,8 +392,21 @@ export function BudgetsPage() {
                     </div>
                   </>
                 )}
+
+                {ended.length > 0 && (
+                  <>
+                    <h2 className="section-label">Завершились</h2>
+                    <div className="bud-grid">
+                      {ended.map((b) => (
+                        <BudgetCard key={b.id} budget={b} userId={user.id} onEdit={editLimit} />
+                      ))}
+                    </div>
+                  </>
+                )}
               </>
             )}
+
+            {team && <TeamTransactionsCard transactions={data.transactions ?? []} userId={user.id} />}
           </div>
 
           <div className="bud-aside">
@@ -362,6 +414,7 @@ export function BudgetsPage() {
               <TeamCard
                 team={team}
                 userId={user.id}
+                onRename={() => setDialog({ type: "rename" })}
                 onRemove={(member) =>
                   setDialog({
                     type: "confirm",
@@ -441,11 +494,22 @@ export function BudgetsPage() {
         />
       )}
 
+      {dialog?.type === "rename" && team && (
+        <RenameTeamDialog
+          team={team}
+          onClose={() => setDialog(null)}
+          onRenamed={() => {
+            setDialog(null);
+            refresh();
+          }}
+        />
+      )}
+
       {dialog?.type === "confirm" && (
         <ConfirmDialog
           title={dialog.title}
           text={dialog.text}
-          action={dialog.action}
+          confirmLabel={dialog.action}
           onConfirm={dialog.run}
           onClose={() => setDialog(null)}
         />

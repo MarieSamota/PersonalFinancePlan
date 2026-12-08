@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, Skeleton } from "../ui/States";
 import { categoryColor, tileVar } from "../ui/colors";
 import { formatDay, formatDayShort, monthFromIndex, monthIndex, monthKey, monthTitle, nextMonthDay, plural, signedAmount, today } from "../format";
 import { useDebounce } from "./history/useDebounce";
+import { socket } from "../socket";
 import { RecordForm } from "./history/RecordForm";
 import { Feed } from "./history/Feed";
 import { Panel } from "./history/Panel";
@@ -89,6 +90,14 @@ export function HistoryPage() {
       })
       .catch(() => {});
     return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    function onUserChanged({ scope }) {
+      if (scope === "transactions") setReloadKey((k) => k + 1);
+    }
+    socket.on("user:changed", onUserChanged);
+    return () => socket.off("user:changed", onUserChanged);
   }, []);
 
   const known = useMemo(

@@ -7,7 +7,7 @@ import { Progress } from "../../ui/Progress";
 import { personName } from "../../ui/people";
 import { dayLabel, goalText, goalVars } from "./goalMath";
 
-export function Tags({ goal, onChange }) {
+export function Tags({ goal, onChange, onTagClick, activeTag }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState(null);
 
@@ -17,8 +17,12 @@ export function Tags({ goal, onChange }) {
 
   function handleAdd(e) {
     e.preventDefault();
-    const tag = value.trim().replace(/^#/, "");
+    const tag = value.trim().replace(/^#+/, "").trim().toLowerCase();
     if (!tag) return;
+    if ([...tag].length > 50) {
+      setError("Тег – не длиннее 50 символов");
+      return;
+    }
     setError(null);
     addGoalTag(goal.id, tag)
       .then((res) => {
@@ -39,8 +43,19 @@ export function Tags({ goal, onChange }) {
     <div className="gl-tags">
       <div className="gl-tag-list">
         {goal.tags.map((tag) => (
-          <span key={tag} className="gl-tag">
-            #{tag}
+          <span key={tag} className={activeTag === tag ? "gl-tag active" : "gl-tag"}>
+            {onTagClick ? (
+              <button
+                type="button"
+                className="gl-tag-filter"
+                aria-pressed={activeTag === tag}
+                onClick={() => onTagClick(tag)}
+              >
+                #{tag}
+              </button>
+            ) : (
+              <>#{tag}</>
+            )}
             <button type="button" aria-label={`Удалить тег ${tag}`} onClick={() => handleRemove(tag)}>
               <Icon name="close" size={12} stroke={3} />
             </button>
@@ -69,7 +84,7 @@ function NeedValue({ facts }) {
   return <Money value={facts.need} approx />;
 }
 
-export function GoalCard({ goal, facts, onEdit, onContribute, onTagsChange }) {
+export function GoalCard({ goal, facts, onEdit, onContribute, onTagsChange, onTagClick, activeTag }) {
   const text = goalText(goal);
   return (
     <section className="tile gl-card" style={goalVars(goal)}>
@@ -90,7 +105,7 @@ export function GoalCard({ goal, facts, onEdit, onContribute, onTagsChange }) {
           <Icon name="pen" size={18} stroke={2.4} />
         </button>
       </div>
-      <Tags goal={goal} onChange={onTagsChange} />
+      <Tags goal={goal} onChange={onTagsChange} onTagClick={onTagClick} activeTag={activeTag} />
       <div className="gl-card-numbers">
         <span className="gl-card-percent">{Math.floor(goal.progress)}%</span>
         <span className="gl-card-sum money">

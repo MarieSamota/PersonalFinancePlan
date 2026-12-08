@@ -10,21 +10,14 @@ const MAX_AVATARS = 5;
 
 export function SharedGoalCard({ goal }) {
   const { user } = useAuth();
-  const [online, setOnline] = useState(
-    () => new Set(goal.members.filter((member) => member.online).map((member) => member.id)),
-  );
+  const [presence, setPresence] = useState({});
 
   useEffect(() => {
     const ids = new Set(goal.members.map((member) => member.id));
     const open = () => socket.emit("goal:open", { goalId: goal.id });
     const change = (isOnline) => ({ userId }) => {
       if (!ids.has(userId)) return;
-      setOnline((current) => {
-        const next = new Set(current);
-        if (isOnline) next.add(userId);
-        else next.delete(userId);
-        return next;
-      });
+      setPresence((current) => ({ ...current, [userId]: isOnline }));
     };
     const handleOnline = change(true);
     const handleOffline = change(false);
@@ -41,7 +34,7 @@ export function SharedGoalCard({ goal }) {
   }, [goal]);
 
   const onlineCount = goal.members.filter(
-    (member) => member.id === user?.id || online.has(member.id),
+    (member) => member.id === user?.id || (presence[member.id] ?? member.online),
   ).length;
   const shown = goal.members.slice(0, MAX_AVATARS);
   const hidden = goal.members.length - shown.length;

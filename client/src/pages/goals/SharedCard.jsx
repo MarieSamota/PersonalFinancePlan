@@ -37,7 +37,7 @@ export function Avatar({ email, online }) {
   );
 }
 
-export function SharedCard({ goal, userId, onEdit, onLeave, onContribute, onTagsChange }) {
+export function SharedCard({ goal, userId, onEdit, onLeave, onContribute, onTagsChange, onTagClick, activeTag }) {
   const text = goalText(goal);
   const isOwner = goal.userId === userId;
   const owner = goal.members.find((m) => m.role === "owner");
@@ -90,14 +90,26 @@ export function SharedCard({ goal, userId, onEdit, onLeave, onContribute, onTags
           </li>
         ))}
       </ul>
-      {isOwner && <Tags goal={goal} onChange={onTagsChange} />}
+      {isOwner && <Tags goal={goal} onChange={onTagsChange} onTagClick={onTagClick} activeTag={activeTag} />}
       {!isOwner && goal.tags.length > 0 && (
         <div className="gl-tag-list">
-          {goal.tags.map((tag) => (
-            <span key={tag} className="gl-tag gl-tag-static">
-              #{tag}
-            </span>
-          ))}
+          {goal.tags.map((tag) =>
+            onTagClick ? (
+              <button
+                key={tag}
+                type="button"
+                className={activeTag === tag ? "gl-tag gl-tag-static active" : "gl-tag gl-tag-static"}
+                aria-pressed={activeTag === tag}
+                onClick={() => onTagClick(tag)}
+              >
+                #{tag}
+              </button>
+            ) : (
+              <span key={tag} className="gl-tag gl-tag-static">
+                #{tag}
+              </span>
+            ),
+          )}
         </div>
       )}
       <div className="gl-card-numbers">
@@ -132,7 +144,7 @@ export function SharedCard({ goal, userId, onEdit, onLeave, onContribute, onTags
 export function Contributors({ goal }) {
   const max = Math.max(...goal.contributors.map((c) => c.total), 0);
   const payments = goal.contributions.length;
-  const bought = goal.items.filter((i) => i.boughtById !== null).length;
+  const bought = goal.items.filter((i) => i.boughtAmount !== null).length;
   const debt = goal.kind === "debt";
 
   return (

@@ -58,6 +58,10 @@
   overflow-wrap: anywhere;
 }
 
+.an-tile-value .money-long {
+  font-size: 0.62em;
+}
+
 .an-tile-note {
   font-size: 14px;
   font-weight: 700;
@@ -225,6 +229,10 @@
   letter-spacing: -0.02em;
 }
 
+.an-donut-total.money-long {
+  font-size: 14px;
+}
+
 .an-parts {
   list-style: none;
   margin: 0;
@@ -259,18 +267,10 @@
 }
 
 @media (max-width: 560px) {
-  .an-tile-value .money-long {
-    font-size: 0.75em;
-  }
-
   .an-label-net .money-long {
     font-size: 11px;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-
-  .an-donut-total.money-long {
-    font-size: 16px;
   }
 
   .an-part:has(.money-long) {

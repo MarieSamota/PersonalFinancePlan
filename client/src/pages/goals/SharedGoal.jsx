@@ -13,11 +13,12 @@ import {
 } from "../../api";
 import { useAuth } from "../../hooks/useAuth";
 import { socket } from "../../socket";
+import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { Money } from "../../ui/Money";
 import { ErrorState, Skeleton } from "../../ui/States";
 import { Feed } from "./Feed";
 import { Contributions } from "./GoalCard";
-import { ConfirmDialog, ContributionDialog, GoalDialog } from "./GoalDialogs";
+import { ContributionDialog, GoalDialog } from "./GoalDialogs";
 import { personName } from "../../ui/people";
 import { Contributors, SharedCard } from "./SharedCard";
 import { Shopping } from "./Shopping";
@@ -28,7 +29,7 @@ function merge(a, b) {
   return [...map.values()].sort((x, y) => x.id - y.id);
 }
 
-export function SharedGoal({ goalId, onChange, onRemoved }) {
+export function SharedGoal({ goalId, onChange, onRemoved, onTagClick, activeTag }) {
   const { user } = useAuth();
   const [goal, setGoal] = useState(null);
   const [error, setError] = useState(null);
@@ -60,7 +61,11 @@ export function SharedGoal({ goalId, onChange, onRemoved }) {
   });
 
   const handleDeleted = useEffectEvent((userId) => {
-    if (userId !== user.id) onRemoved(`Создатель удалил цель «${goal?.title ?? ""}»`);
+    onRemoved(userId !== user.id ? `Создатель удалил цель «${goal?.title ?? ""}»` : null);
+  });
+
+  const handleLeft = useEffectEvent(() => {
+    onRemoved(null);
   });
 
   useEffect(() => {
@@ -73,6 +78,9 @@ export function SharedGoal({ goalId, onChange, onRemoved }) {
     }
     function onDeleted(payload) {
       if (payload.goalId === goalId) handleDeleted(payload.userId);
+    }
+    function onLeft(payload) {
+      if (payload.goalId === goalId) handleLeft();
     }
     function onMessage(message) {
       if (message.goalId !== goalId) return;
@@ -97,6 +105,7 @@ export function SharedGoal({ goalId, onChange, onRemoved }) {
     socket.on("connect", open);
     socket.on("goal:updated", onUpdated);
     socket.on("goal:deleted", onDeleted);
+    socket.on("goal:left", onLeft);
     socket.on("goal:message", onMessage);
     socket.on("goal:typing", onTyping);
     socket.on("goal:online", onOnline);
@@ -107,6 +116,7 @@ export function SharedGoal({ goalId, onChange, onRemoved }) {
       socket.off("connect", open);
       socket.off("goal:updated", onUpdated);
       socket.off("goal:deleted", onDeleted);
+      socket.off("goal:left", onLeft);
       socket.off("goal:message", onMessage);
       socket.off("goal:typing", onTyping);
       socket.off("goal:online", onOnline);
@@ -178,6 +188,8 @@ export function SharedGoal({ goalId, onChange, onRemoved }) {
           onLeave={() => setDialog({ type: "leave" })}
           onContribute={() => setDialog({ type: "contribution" })}
           onTagsChange={apply}
+          onTagClick={onTagClick}
+          activeTag={activeTag}
         />
         <Feed
           goal={goal}

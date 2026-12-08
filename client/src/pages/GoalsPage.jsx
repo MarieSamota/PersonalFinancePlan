@@ -14,21 +14,26 @@ import {
 import { plural } from "../format";
 import { useAuth } from "../hooks/useAuth";
 import { useNotice } from "../hooks/useNotice";
+import { socket } from "../socket";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { COLORS } from "../ui/colors";
 import { Icon } from "../ui/Icon";
 import { Money } from "../ui/Money";
 import { PageHead } from "../ui/PageHead";
 import { EmptyState, ErrorState, Skeleton } from "../ui/States";
+import { useDebounce } from "./history/useDebounce";
 import { GoalAnalytics } from "./goals/GoalAnalytics";
 import { Contributions, GoalCard } from "./goals/GoalCard";
-import { ConfirmDialog, ContributionDialog, GoalDialog } from "./goals/GoalDialogs";
+import { ContributionDialog, GoalDialog } from "./goals/GoalDialogs";
 import { GoalList, JoinForm } from "./goals/GoalList";
 import { goalFacts } from "./goals/goalMath";
 import { SharedGoal } from "./goals/SharedGoal";
 import "./goals/goals.css";
 
-function subtitle(goals) {
-  const count = goals.length;
+const PAGE_SIZE = 20;
+
+function subtitle(goals, total) {
+  const count = total ?? goals.length;
   const shared = goals.filter((g) => g.isShared).length;
   const reached = goals.filter((g) => g.status === "reached").length;
   const parts = [];
@@ -47,23 +52,51 @@ export function GoalsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [goals, setGoals] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [tag, setTag] = useState(null);
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useNotice();
+  const debouncedSearch = useDebounce(search.trim(), 400);
+  const filtered = Boolean(debouncedSearch || status !== "all" || tag);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchGoals({ limit: 50 }, controller.signal)
+    const params = { page, limit: PAGE_SIZE };
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (status !== "all") params.status = status;
+    if (tag) params.tag = tag;
+
+    fetchGoals(params, controller.signal)
       .then((res) => {
-        setGoals(res.data.goals);
+        setGoals((prev) => (page > 1 && prev ? [...prev, ...res.data.goals] : res.data.goals));
+        setTotal(res.data.total);
         setError(null);
       })
       .catch((err) => {
         if (!controller.signal.aborted) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingMore(false);
       });
     return () => controller.abort();
-  }, [version]);
+  }, [version, page, debouncedSearch, status, tag]);
+
+  useEffect(() => {
+    function onUserChanged({ scope }) {
+      if (scope === "goals") {
+        setPage(1);
+        setVersion((v) => v + 1);
+      }
+    }
+    socket.on("user:changed", onUserChanged);
+    return () => socket.off("user:changed", onUserChanged);
+  }, []);
 
   const goal = goals?.find((g) => String(g.id) === id);
 
@@ -73,8 +106,36 @@ export function GoalsPage() {
     else if (id) navigate("/goals", { replace: true });
   }, [goals, goal, id, navigate]);
 
+  function loadMore() {
+    setLoadingMore(true);
+    setPage((p) => p + 1);
+  }
+
   function reload() {
+    setPage(1);
     setVersion((v) => v + 1);
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setStatus("all");
+    setTag(null);
+    setPage(1);
+  }
+
+  function handleSearch(value) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  function handleStatus(value) {
+    setStatus(value);
+    setPage(1);
+  }
+
+  function toggleTag(nextTag) {
+    setTag((prev) => (prev === nextTag ? null : nextTag));
+    setPage(1);
   }
 
   function retry() {
@@ -154,7 +215,7 @@ export function GoalsPage() {
         <Skeleton height={420} style={{ flex: "5 1 400px" }} />
       </div>
     );
-  } else if (!goals.length) {
+  } else if (!goals.length && !filtered) {
     content = (
       <div className="gl-layout">
         <div className="card gl-empty">
@@ -165,15 +226,56 @@ export function GoalsPage() {
         </div>
       </div>
     );
+  } else if (!goals.length) {
+    content = (
+      <div className="gl-layout">
+        <GoalList
+          goals={goals}
+          total={total}
+          selectedId={null}
+          search={search}
+          status={status}
+          tag={tag}
+          loadingMore={loadingMore}
+          onSearch={handleSearch}
+          onStatus={handleStatus}
+          onClearTag={() => toggleTag(tag)}
+          onMore={loadMore}
+          onJoin={handleJoin}
+        />
+        <div className="card gl-empty">
+          <EmptyState title="По условиям целей нет">
+            <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+              Сбросить фильтры
+            </button>
+          </EmptyState>
+        </div>
+      </div>
+    );
   } else if (goal?.isShared) {
     content = (
       <div className="gl-layout">
-        <GoalList goals={goals} selectedId={goal.id} onJoin={handleJoin} />
+        <GoalList
+          goals={goals}
+          total={total}
+          selectedId={goal.id}
+          search={search}
+          status={status}
+          tag={tag}
+          loadingMore={loadingMore}
+          onSearch={handleSearch}
+          onStatus={handleStatus}
+          onClearTag={() => toggleTag(tag)}
+          onMore={loadMore}
+          onJoin={handleJoin}
+        />
         <SharedGoal
           key={goal.id}
           goalId={goal.id}
           onChange={replaceGoal}
           onRemoved={(text) => removeGoal(goal.id, text)}
+          onTagClick={toggleTag}
+          activeTag={tag}
         />
       </div>
     );
@@ -181,7 +283,20 @@ export function GoalsPage() {
     const facts = goalFacts(goal);
     content = (
       <div className="gl-layout">
-        <GoalList goals={goals} selectedId={goal.id} onJoin={handleJoin} />
+        <GoalList
+          goals={goals}
+          total={total}
+          selectedId={goal.id}
+          search={search}
+          status={status}
+          tag={tag}
+          loadingMore={loadingMore}
+          onSearch={handleSearch}
+          onStatus={handleStatus}
+          onClearTag={() => toggleTag(tag)}
+          onMore={loadMore}
+          onJoin={handleJoin}
+        />
         <GoalAnalytics key={goal.id} goal={goal} facts={facts} />
         <div className="gl-right">
           <GoalCard
@@ -191,6 +306,8 @@ export function GoalsPage() {
             onEdit={() => setDialog({ type: "edit" })}
             onContribute={() => setDialog({ type: "contribution" })}
             onTagsChange={reload}
+            onTagClick={toggleTag}
+            activeTag={tag}
           />
           <Contributions
             goal={goal}
@@ -205,7 +322,7 @@ export function GoalsPage() {
 
   return (
     <>
-      <PageHead title="Цели" subtitle={goals?.length ? subtitle(goals) : null}>
+      <PageHead title="Цели" subtitle={goals?.length ? subtitle(goals, total) : null}>
         {addButton}
       </PageHead>
       {content}

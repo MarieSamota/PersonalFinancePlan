@@ -82,7 +82,10 @@ export const deleteBudget = (id) => api.delete(`/budgets/${id}`);
 
 export const fetchTeams = (signal) => api.get("/teams", { signal });
 export const fetchTeam = (id, signal) => api.get(`/teams/${id}`, { signal });
+export const fetchTeamTransactions = (id, signal) =>
+  api.get(`/teams/${id}/transactions`, { signal });
 export const createTeam = (title) => api.post("/teams", { title });
+export const updateTeam = (id, title) => api.patch(`/teams/${id}`, { title });
 export const joinTeam = (code) => api.post("/teams/join", { code });
 export const deleteTeam = (id) => api.delete(`/teams/${id}`);
 export const removeMember = (teamId, userId) =>

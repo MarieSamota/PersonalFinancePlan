@@ -81,6 +81,10 @@ function requireItemAuthor(goal, item, req, message) {
   }
 }
 
+function notifyUser(req, scope = "goals") {
+  req.app.get("io")?.to(userRoom(req.user.id)).emit("user:changed", { scope });
+}
+
 async function publish(req, goalId, action) {
   const io = req.app.get("io");
   const goal = await findGoalDetail(goalId);
@@ -95,6 +99,7 @@ async function publish(req, goalId, action) {
       goal: view,
     });
   }
+  notifyUser(req);
   return { ...view, role: roleOf(goal, req.user.id) };
 }
 
@@ -234,6 +239,7 @@ async function remove(req, res) {
   const room = goalRoom(goal.id);
   io?.to(room).emit("goal:deleted", { goalId: goal.id, userId: req.user.id });
   io?.in(room).socketsLeave(room);
+  notifyUser(req);
   res.status(204).end();
 }
 
@@ -262,10 +268,9 @@ async function leave(req, res) {
   await GoalMember.destroy({
     where: { goalId: goal.id, userId: req.user.id },
   });
-  req.app
-    .get("io")
-    ?.in(userRoom(req.user.id))
-    .socketsLeave(goalRoom(goal.id));
+  const io = req.app.get("io");
+  io?.in(userRoom(req.user.id)).socketsLeave(goalRoom(goal.id));
+  io?.to(userRoom(req.user.id)).emit("goal:left", { goalId: goal.id });
   await publish(req, goal.id, "member-left");
   res.status(204).end();
 }
@@ -400,7 +405,7 @@ async function buyItem(req, res) {
 async function unbuyItem(req, res) {
   const goal = await memberGoal(req);
   const item = await findItem(goal, req);
-  if (item.boughtById === null) {
+  if (item.boughtAmount === null) {
     throw new HttpError(409, "Статья ещё не куплена");
   }
   if (item.boughtById !== req.user.id) {

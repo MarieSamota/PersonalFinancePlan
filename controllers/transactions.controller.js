@@ -4,6 +4,7 @@ const { today } = require("../utils/dates");
 const { escapeLike } = require("../utils/escapeLike");
 const HttpError = require("../utils/httpError");
 const { emitTeamTransaction } = require("../socket/teams.handlers");
+const { userRoom } = require("../socket/rooms");
 
 const { Transaction, Team } = db;
 
@@ -58,6 +59,7 @@ async function notifyTeams(req, oldTeamId, transaction, deleted = false) {
     const action = oldTeamId === newTeamId ? "updated" : "created";
     await emitTeamTransaction(io, newTeamId, action, transaction, user);
   }
+  io?.to(userRoom(req.user.id)).emit("user:changed", { scope: "transactions" });
 }
 
 async function getAll(req, res) {

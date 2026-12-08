@@ -13,6 +13,76 @@
   gap: 12px;
 }
 
+.gl-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gl-filters .segmented button {
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.gl-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 2px 0 14px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.gl-search:focus-within {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.gl-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gl-search-clear {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+}
+
+.gl-active-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px 0 14px;
+  border-radius: var(--pill);
+  background: var(--tile-sage);
+  color: var(--on-tile);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gl-active-tag .icon-btn {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: inherit;
+}
+
+.gl-load-more {
+  width: 100%;
+}
+
 .gl-aside-label {
   margin: 4px 4px 0;
 }
@@ -113,6 +183,14 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
+}
+
+.gl-stats:has(.money-long) {
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+}
+
+.gl-stat-value .money-long {
+  font-size: 0.78em;
 }
 
 .gl-stat {
@@ -366,6 +444,34 @@
   font-weight: 800;
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+.gl-tag.active {
+  background: var(--primary-bg);
+  color: var(--primary-ink);
+}
+
+.gl-tag-filter {
+  width: auto !important;
+  min-width: 44px;
+  height: 44px !important;
+  margin: -4px 0 -4px -12px !important;
+  padding: 0 4px 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  display: inline-flex !important;
+  align-items: center;
+}
+
+button.gl-tag-static {
+  min-width: 44px;
+  height: 44px;
+  margin: -4px 0;
+  padding: 0 12px;
+  border: 0;
+  color: inherit;
 }
 
 .gl-tag button,

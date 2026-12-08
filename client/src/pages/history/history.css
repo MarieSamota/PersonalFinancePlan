@@ -70,6 +70,10 @@
   line-height: 1.2;
 }
 
+.hist-tile-number .money-long {
+  font-size: 0.65em;
+}
+
 .hist-main {
   display: flex;
   flex-direction: row-reverse;
@@ -527,10 +531,6 @@
 
   .hist-row-actions {
     margin-left: auto;
-  }
-
-  .hist-tile-number .money-long {
-    font-size: 0.75em;
   }
 
   .hist-reg-item:has(.money-long) {

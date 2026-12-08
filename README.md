@@ -237,6 +237,8 @@
 | `goal:message`  | запись ленты (`id`, `goalId`, `userId`, `email`, `type`, `text`, `createdAt`) | всем в комнате цели |
 | `goal:updated`  | `{ action, userId, goal }`          | всем в комнате цели                        |
 | `goal:deleted`  | `{ goalId, userId }`                | всем в комнате цели                        |
+| `goal:left`     | `{ goalId }`                        | всем сокетам вышедшего пользователя        |
+| `user:changed`  | `{ scope }` (`goals`/`budgets`/`transactions`) | всем сокетам автора при изменении своих данных |
 | `goal:typing`   | `{ goalId, userId, email }`         | в комнате, кроме печатающего               |
 | `goal:online` / `goal:offline` | `{ userId, email }`  | в комнатах общих целей пользователя, когда он подключился первым сокетом или отключил последний |
 

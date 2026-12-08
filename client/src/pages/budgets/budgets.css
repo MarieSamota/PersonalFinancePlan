@@ -111,6 +111,10 @@
   line-height: 1.05;
 }
 
+.bud-tile-number .money-long {
+  font-size: 0.54em;
+}
+
 .bud-tile-note {
   font-size: 14px;
   font-weight: 700;
@@ -920,16 +924,83 @@
   line-height: 1.45;
 }
 
+.bud-tx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bud-tx-card .card-head {
+  margin-bottom: 4px;
+}
+
+.bud-tx-empty {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bud-tx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bud-tx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 2px dashed var(--surface2);
+}
+
+.bud-tx-row:last-child {
+  border-bottom: 0;
+}
+
+.bud-tx-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bud-tx-title {
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.bud-tx-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bud-tx-sum {
+  font-size: 16px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
 @media (max-width: 560px) {
+  .bud-tx-row:has(.money-long) {
+    flex-wrap: wrap;
+  }
+
+  .bud-tx-row:has(.money-long) .bud-tx-sum {
+    flex-basis: 100%;
+    padding-left: 24px;
+  }
+
   .bud-actions .bud-delete {
     margin-right: 0;
   }
 
   .bud-code-big {
     font-size: 40px;
-  }
-
-  .bud-tile-number .money-long {
-    font-size: 0.75em;
   }
 }

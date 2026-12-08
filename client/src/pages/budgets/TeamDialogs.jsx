@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { getErrorMessage } from "../../api";
 import { Modal } from "../../ui/Modal";
 import { Icon } from "../../ui/Icon";
-import { createTeam, joinTeam } from "../../api";
+import { createTeam, joinTeam, updateTeam } from "../../api";
 import { CopyButton } from "./CopyButton";
 
 export function CreateTeamDialog({ onCreated, onClose }) {
@@ -160,35 +160,64 @@ export function JoinDialog({ code: initialCode, error: initialError, onJoined, o
   );
 }
 
-export function ConfirmDialog({ title, text, action, onConfirm, onClose }) {
-  const [busy, setBusy] = useState(false);
+export function RenameTeamDialog({ team, onRenamed, onClose }) {
+  const [title, setTitle] = useState(team.title);
   const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const id = useId();
 
-  async function handleConfirm() {
-    setBusy(true);
-    const err = await onConfirm();
-    if (err) {
-      setError(err);
-      setBusy(false);
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const next = title.trim();
+    if (!next) {
+      setError("Введите название");
+      return;
+    }
+    setSaving(true);
+    try {
+      const response = await updateTeam(team.id, next);
+      onRenamed(response.data);
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setSaving(false);
     }
   }
 
   return (
-    <Modal title={title} onClose={onClose} width={460}>
-      <p className="muted">{text}</p>
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="modal-actions">
-        <button type="button" className="btn btn-secondary bud-cancel" onClick={onClose}>
-          Отмена
-        </button>
-        <button type="button" className="btn btn-danger bud-cancel" disabled={busy} onClick={handleConfirm}>
-          {action}
-        </button>
-      </div>
+    <Modal title="Переименовать команду" onClose={onClose} width={540}>
+      <form className="bud-form" onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label className="field-label" htmlFor={id}>
+            Название
+          </label>
+          <input
+            id={id}
+            className="input bud-team-input"
+            maxLength={50}
+            autoFocus
+            value={title}
+            aria-invalid={Boolean(error)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setError(null);
+            }}
+          />
+          <span className="bud-counter">{[...title].length} из 50 символов</span>
+          {error && (
+            <span className="field-error" role="alert">
+              {error}
+            </span>
+          )}
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-secondary bud-cancel" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="submit" className="btn bud-submit" disabled={saving}>
+            {saving ? "Сохранение…" : "Сохранить"}
+          </button>
+        </div>
+      </form>
     </Modal>
   );
 }

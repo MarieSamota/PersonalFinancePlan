@@ -5,6 +5,7 @@ const { escapeLike } = require("../utils/escapeLike");
 const { budgetRange, rangesOverlap } = require("../utils/months");
 const { budgetDto, budgetOverview } = require("../utils/budgetOverview");
 const { emitTeamBudgets } = require("../socket/teams.handlers");
+const { userRoom } = require("../socket/rooms");
 
 const { Budget, Team, User, sequelize } = db;
 
@@ -99,6 +100,8 @@ async function create(req, res) {
 
   if (budget.teamId) {
     await emitTeamBudgets(req.app.get("io"), budget.teamId);
+  } else {
+    req.app.get("io")?.to(userRoom(req.user.id)).emit("user:changed", { scope: "budgets" });
   }
   res.status(201).json(await budgetDto(budget));
 }
@@ -123,6 +126,8 @@ async function update(req, res) {
 
   if (updated.teamId) {
     await emitTeamBudgets(req.app.get("io"), updated.teamId);
+  } else {
+    req.app.get("io")?.to(userRoom(req.user.id)).emit("user:changed", { scope: "budgets" });
   }
   res.status(200).json(await budgetDto(updated));
 }
@@ -132,6 +137,8 @@ async function remove(req, res) {
   await budget.destroy();
   if (budget.teamId) {
     await emitTeamBudgets(req.app.get("io"), budget.teamId);
+  } else {
+    req.app.get("io")?.to(userRoom(req.user.id)).emit("user:changed", { scope: "budgets" });
   }
   res.status(204).end();
 }

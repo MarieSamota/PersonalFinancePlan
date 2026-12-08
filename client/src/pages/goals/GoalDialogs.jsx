@@ -50,8 +50,12 @@ function TagsInput({ tags, onChange }) {
   const [error, setError] = useState(null);
 
   function add() {
-    const tag = value.trim().replace(/^#/, "").toLowerCase();
+    const tag = value.trim().replace(/^#+/, "").trim().toLowerCase();
     if (!tag) return;
+    if ([...tag].length > 50) {
+      setError("Тег – не длиннее 50 символов");
+      return;
+    }
     if (tags.length >= 20) {
       setError("Не больше 20 тегов");
       return;
@@ -332,24 +336,6 @@ export function ContributionDialog({ goal, contribution, onSubmit, onClose }) {
           </button>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-export function ConfirmDialog({ title, text, confirmLabel = "Удалить", onConfirm, onClose }) {
-  const { busy, error, submit } = useSubmit();
-  return (
-    <Modal title={title} onClose={onClose} width={480}>
-      <p>{text}</p>
-      {error && <p className="form-error">{error}</p>}
-      <div className="modal-actions">
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
-          Отмена
-        </button>
-        <button type="button" className="btn btn-danger" disabled={busy} onClick={() => submit(onConfirm)}>
-          {confirmLabel}
-        </button>
-      </div>
     </Modal>
   );
 }

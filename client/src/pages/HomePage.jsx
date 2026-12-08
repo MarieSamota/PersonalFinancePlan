@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchBudgets, fetchGoal, fetchGoals, fetchItems, getErrorMessage } from "../api";
 import { daysLeftInMonth, monthTitle, parseDay, plural, today } from "../format";
+import { socket } from "../socket";
 import { Icon } from "../ui/Icon";
 import { PageHead } from "../ui/PageHead";
 import { ErrorState, Skeleton } from "../ui/States";
@@ -39,6 +40,7 @@ async function loadHome(signal) {
 
 export function HomePage() {
   const [attempt, setAttempt] = useState(0);
+  const [quiet, setQuiet] = useState(0);
   const [data, setData] = useState({ status: "loading" });
 
   useEffect(() => {
@@ -49,7 +51,38 @@ export function HomePage() {
         if (!controller.signal.aborted) setData({ status: "error", error: getErrorMessage(err) });
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, quiet]);
+
+  useEffect(() => {
+    function refresh() {
+      setQuiet((q) => q + 1);
+    }
+    function onGoalUpdated(payload) {
+      setData((prev) => {
+        if (prev.status !== "ready" || prev.sharedGoal?.id !== payload.goal.id) return prev;
+        return { ...prev, sharedGoal: { ...prev.sharedGoal, ...payload.goal } };
+      });
+    }
+    function onGoalGone({ goalId }) {
+      setData((prev) => {
+        if (prev.status !== "ready") return prev;
+        if (prev.sharedGoal?.id === goalId || prev.goals.some((g) => g.id === goalId)) {
+          refresh();
+        }
+        return prev;
+      });
+    }
+    socket.on("goal:updated", onGoalUpdated);
+    socket.on("goal:deleted", onGoalGone);
+    socket.on("goal:left", onGoalGone);
+    socket.on("user:changed", refresh);
+    return () => {
+      socket.off("goal:updated", onGoalUpdated);
+      socket.off("goal:deleted", onGoalGone);
+      socket.off("goal:left", onGoalGone);
+      socket.off("user:changed", refresh);
+    };
+  }, []);
 
   const retry = () => {
     setData({ status: "loading" });

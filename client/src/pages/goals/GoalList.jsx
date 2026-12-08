@@ -4,7 +4,14 @@ import { getErrorMessage } from "../../api";
 import { Icon } from "../../ui/Icon";
 import { Money } from "../../ui/Money";
 import { Progress } from "../../ui/Progress";
+import { Segmented } from "../../ui/Segmented";
 import { goalStatus, goalVars } from "./goalMath";
+
+const STATUSES = [
+  { value: "all", label: "Все" },
+  { value: "active", label: "Активные" },
+  { value: "reached", label: "Готовые" },
+];
 
 export function JoinForm({ onJoin }) {
   const [code, setCode] = useState("");
@@ -59,9 +66,47 @@ export function JoinForm({ onJoin }) {
   );
 }
 
-export function GoalList({ goals, selectedId, onJoin }) {
+export function GoalList({
+  goals,
+  total,
+  selectedId,
+  search,
+  status,
+  tag,
+  loadingMore,
+  onSearch,
+  onStatus,
+  onClearTag,
+  onMore,
+  onJoin,
+}) {
   return (
     <aside className="gl-aside">
+      <div className="gl-filters">
+        <div className="gl-search">
+          <Icon name="search" size={16} stroke={2.4} />
+          <input
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Поиск по целям"
+            aria-label="Поиск по целям"
+          />
+          {search && (
+            <button type="button" className="icon-btn gl-search-clear" aria-label="Очистить поиск" onClick={() => onSearch("")}>
+              <Icon name="close" size={14} stroke={2.6} />
+            </button>
+          )}
+        </div>
+        <Segmented wide label="Статус целей" options={STATUSES} value={status} onChange={onStatus} />
+        {tag && (
+          <div className="gl-active-tag">
+            <span>Тег: #{tag}</span>
+            <button type="button" className="icon-btn" aria-label={`Сбросить тег ${tag}`} onClick={onClearTag}>
+              <Icon name="close" size={14} stroke={2.6} />
+            </button>
+          </div>
+        )}
+      </div>
       <h2 className="section-label gl-aside-label">Мои цели</h2>
       {goals.map((goal) => (
         <Link
@@ -90,6 +135,11 @@ export function GoalList({ goals, selectedId, onJoin }) {
           </span>
         </Link>
       ))}
+      {goals.length < total && (
+        <button type="button" className="btn btn-secondary gl-load-more" disabled={loadingMore} onClick={onMore}>
+          {loadingMore ? "Загрузка…" : `Показать ещё (${total - goals.length})`}
+        </button>
+      )}
       <JoinForm onJoin={onJoin} />
     </aside>
   );
