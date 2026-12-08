@@ -25,10 +25,10 @@ export function BalanceTile({ income, expense, totals }) {
           </Link>
         </div>
         <div className="home-balance-jar">
-          <CoinJar level={share} height={112} />
+          <CoinJar level={share} height={144} />
           {limits ? (
             <p>
-              {percent}% лимита
+              {percent}% бюджета
               <br />
               свободно
             </p>
@@ -52,7 +52,7 @@ export function BalanceTile({ income, expense, totals }) {
         </div>
         {limits && (
           <div className="glass home-balance-limits">
-            <span>Осталось по лимитам</span>
+            <span>Осталось по бюджетам</span>
             <Money value={totals.remaining} />
           </div>
         )}

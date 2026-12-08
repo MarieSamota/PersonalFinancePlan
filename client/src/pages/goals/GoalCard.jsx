@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { addGoalTag, deleteGoalTag, getErrorMessage } from "../../api";
 import { formatDay, plural } from "../../format";
+import { Accordion } from "../../ui/Accordion";
 import { Icon } from "../../ui/Icon";
 import { Money } from "../../ui/Money";
 import { Progress } from "../../ui/Progress";
@@ -132,23 +133,20 @@ export function GoalCard({ goal, facts, onEdit, onContribute, onTagsChange, onTa
   );
 }
 
-export function Contributions({ goal, userId, onEdit, onDelete }) {
+export function Contributions({ goal, userId, onEdit, onDelete, defaultOpen = false }) {
   const list = [...goal.contributions].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   const count = list.length;
   const text = goalText(goal);
+  const meta =
+    count > 0
+      ? `${count} ${
+          goal.kind === "debt"
+            ? plural(count, "платёж", "платежа", "платежей")
+            : plural(count, "пополнение", "пополнения", "пополнений")
+        }`
+      : "пока нет";
   return (
-    <section className="card" style={goalVars(goal)}>
-      <div className="card-head">
-        <h3 className="card-title">{text.payments}</h3>
-        {count > 0 && (
-          <span className="caption muted">
-            {count}{" "}
-            {goal.kind === "debt"
-              ? plural(count, "платёж", "платежа", "платежей")
-              : plural(count, "пополнение", "пополнения", "пополнений")}
-          </span>
-        )}
-      </div>
+    <Accordion title={text.payments} meta={meta} defaultOpen={defaultOpen} style={goalVars(goal)}>
       {count === 0 && (
         <p className="muted">{goal.kind === "debt" ? "Платежей пока нет" : "Пополнений пока нет"}</p>
       )}
@@ -192,6 +190,6 @@ export function Contributions({ goal, userId, onEdit, onDelete }) {
           </span>
         </div>
       ))}
-    </section>
+    </Accordion>
   );
 }

@@ -167,12 +167,13 @@ export function SharedGoal({ goalId, onChange, onRemoved, onTagClick, activeTag 
     return (
       <>
         <div className="gl-center">
-          <Skeleton height={440} />
-          <Skeleton height={480} />
+          <Skeleton height={380} />
+          <Skeleton height={64} />
+          <Skeleton height={64} />
+          <Skeleton height={64} />
         </div>
         <div className="gl-side">
-          <Skeleton height={460} />
-          <Skeleton height={320} />
+          <Skeleton height={520} />
         </div>
       </>
     );
@@ -191,6 +192,21 @@ export function SharedGoal({ goalId, onChange, onRemoved, onTagClick, activeTag 
           onTagClick={onTagClick}
           activeTag={activeTag}
         />
+        <Contributors goal={goal} />
+        <Contributions
+          goal={goal}
+          userId={user.id}
+          onEdit={(contribution) => setDialog({ type: "contribution", contribution })}
+          onDelete={(contribution) => setDialog({ type: "deleteContribution", contribution })}
+        />
+        <Shopping
+          goal={goal}
+          userId={user.id}
+          onChange={apply}
+          onDelete={(item) => setDialog({ type: "deleteItem", item })}
+        />
+      </div>
+      <div className="gl-side">
         <Feed
           goal={goal}
           userId={user.id}
@@ -199,21 +215,6 @@ export function SharedGoal({ goalId, onChange, onRemoved, onTagClick, activeTag 
           error={feedError}
           typing={typing}
           onMore={loadMore}
-        />
-      </div>
-      <div className="gl-side">
-        <Shopping
-          goal={goal}
-          userId={user.id}
-          onChange={apply}
-          onDelete={(item) => setDialog({ type: "deleteItem", item })}
-        />
-        <Contributors goal={goal} />
-        <Contributions
-          goal={goal}
-          userId={user.id}
-          onEdit={(contribution) => setDialog({ type: "contribution", contribution })}
-          onDelete={(contribution) => setDialog({ type: "deleteContribution", contribution })}
         />
       </div>
       {dialog?.type === "edit" && (

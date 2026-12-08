@@ -91,7 +91,7 @@ module.exports = {
         additionalProperties: false,
         properties: {
           email: { type: "string", format: "email", maxLength: 253, example: "maria@example.com" },
-          password: { type: "string", maxLength: 72, example: "supersecret1" },
+          password: { type: "string", maxLength: 16, example: "supersecret1" },
         },
       },
       RegisterInput: {
@@ -102,9 +102,9 @@ module.exports = {
           email: { type: "string", format: "email", maxLength: 253, example: "maria@example.com" },
           password: {
             type: "string",
-            minLength: 8,
-            maxLength: 72,
-            description: "От 8 до 72 символов, хотя бы одна буква и одна цифра",
+            minLength: 6,
+            maxLength: 16,
+            description: "От 6 до 16 символов, хотя бы одна буква и одна цифра",
             example: "supersecret1",
           },
         },

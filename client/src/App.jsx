@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { setUnauthorizedHandler, getTokenUser, isTokenAlive } from "./api";
+import { clearHomeCache } from "./homeCache";
 import { AuthContext } from "./hooks/useAuth";
 import { socket } from "./socket";
 import { Layout } from "./layout/Layout";
@@ -32,6 +33,7 @@ function App() {
   const [token, setToken] = useState(loadToken);
 
   const logout = useCallback(() => {
+    clearHomeCache();
     localStorage.removeItem("token");
     setToken(null);
   }, []);
@@ -60,6 +62,7 @@ function App() {
   }, [token, handleExpired]);
 
   const login = useCallback((newToken) => {
+    clearHomeCache();
     localStorage.setItem("token", newToken);
     setToken(newToken);
     setNotice(null);

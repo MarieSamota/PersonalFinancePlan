@@ -170,7 +170,7 @@ export function LoginPage({ notice, onLogin }) {
                   </div>
                   {mode === "register" && (
                     <span className="caption muted" id="login-password-hint">
-                      От 8 символов, хотя бы одна буква и одна цифра
+                      От 6 до 16 символов, хотя бы одна буква и одна цифра
                     </span>
                   )}
                 </>

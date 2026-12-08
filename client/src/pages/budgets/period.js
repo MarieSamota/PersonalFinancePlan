@@ -60,14 +60,14 @@ export function periodLabel({ isRecurring, periodMonths: n, startMonth, period, 
 export function periodExplain({ isRecurring, periodMonths: n, startMonth }, teamTitle) {
   let text;
   if (isRecurring && n === 1) {
-    text = `Лимит действует каждый месяц, начиная с ${genitive(startMonth)}. Потраченное считается заново с начала каждого месяца.`;
+    text = `Бюджет действует каждый месяц, начиная с ${genitive(startMonth)}. Потраченное считается заново с начала каждого месяца.`;
   } else if (isRecurring) {
     const next = addMonths(startMonth, n);
-    text = `Лимит действует каждые ${months(n)}, начиная с ${genitive(startMonth)}. Потраченное считается заново с начала каждого периода: ${range(startMonth, addMonths(startMonth, n - 1))}, ${range(next, addMonths(next, n - 1))}…`;
+    text = `Бюджет действует каждые ${months(n)}, начиная с ${genitive(startMonth)}. Потраченное считается заново с начала каждого периода: ${range(startMonth, addMonths(startMonth, n - 1))}, ${range(next, addMonths(next, n - 1))}…`;
   } else if (n === 1) {
-    text = `Лимит действует только в ${prepositional(startMonth)}.`;
+    text = `Бюджет действует только в ${prepositional(startMonth)}.`;
   } else {
-    text = `Лимит действует с ${genitive(startMonth)} по ${nominative(addMonths(startMonth, n - 1))}.`;
+    text = `Бюджет действует с ${genitive(startMonth)} по ${nominative(addMonths(startMonth, n - 1))}.`;
   }
-  return teamTitle ? `${text} Лимит увидят все участники команды «${teamTitle}».` : text;
+  return teamTitle ? `${text} Бюджет увидят все участники команды «${teamTitle}».` : text;
 }

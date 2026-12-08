@@ -58,7 +58,7 @@ export function CreateTeamDialog({ onCreated, onClose }) {
     <Modal title="Новая команда" onClose={onClose} width={540}>
       <form className="bud-form" onSubmit={handleSubmit} noValidate>
         <p className="muted bud-lead">
-          Команда – это общие лимиты с соседями, друзьями или коллегами. Создатель задаёт лимиты, участники их видят и
+          Команда – это общие бюджеты с соседями, друзьями или коллегами. Создатель задаёт бюджеты, участники их видят и
           записывают в них расходы.
         </p>
         <div className="field">

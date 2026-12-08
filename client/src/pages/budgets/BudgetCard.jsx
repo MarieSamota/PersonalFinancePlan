@@ -17,7 +17,7 @@ export function BudgetCard({ budget, userId, onEdit }) {
           <button
             type="button"
             className="icon-btn"
-            aria-label={`Изменить лимит «${budget.category}»`}
+            aria-label={`Изменить бюджет «${budget.category}»`}
             title="Изменить"
             onClick={() => onEdit(budget)}
           >
@@ -39,7 +39,7 @@ export function BudgetCard({ budget, userId, onEdit }) {
         </div>
       )}
       <div className="bud-progress">
-        <Progress value={pct} height={14} over={budget.over} label={`Потрачено ${pct}% лимита`} />
+        <Progress value={pct} height={14} over={budget.over} label={`Потрачено ${pct}% бюджета`} />
       </div>
       <div className="bud-foot">
         <span>

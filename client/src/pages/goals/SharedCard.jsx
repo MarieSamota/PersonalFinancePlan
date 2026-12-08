@@ -1,5 +1,6 @@
 import { formatDay, plural } from "../../format";
 import { useCopy } from "../../hooks/useCopy";
+import { Accordion } from "../../ui/Accordion";
 import { Icon } from "../../ui/Icon";
 import { Money } from "../../ui/Money";
 import { Progress } from "../../ui/Progress";
@@ -141,24 +142,19 @@ export function SharedCard({ goal, userId, onEdit, onLeave, onContribute, onTags
   );
 }
 
-export function Contributors({ goal }) {
+export function Contributors({ goal, defaultOpen = false }) {
   const max = Math.max(...goal.contributors.map((c) => c.total), 0);
   const payments = goal.contributions.length;
   const bought = goal.items.filter((i) => i.boughtAmount !== null).length;
   const debt = goal.kind === "debt";
+  const meta = `${payments} ${
+    debt
+      ? plural(payments, "платёж", "платежа", "платежей")
+      : plural(payments, "пополнение", "пополнения", "пополнений")
+  }, ${bought} ${plural(bought, "покупка", "покупки", "покупок")}`;
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <h3 className="card-title">Кто сколько внёс</h3>
-        <span className="caption muted">
-          {payments}{" "}
-          {debt
-            ? plural(payments, "платёж", "платежа", "платежей")
-            : plural(payments, "пополнение", "пополнения", "пополнений")}
-          , {bought} {plural(bought, "покупка", "покупки", "покупок")}
-        </span>
-      </div>
+    <Accordion title="Кто сколько внёс" meta={meta} defaultOpen={defaultOpen}>
       {goal.contributors.map((c) => {
         const name = personName(c.email);
         return (
@@ -188,6 +184,6 @@ export function Contributors({ goal }) {
           </div>
         );
       })}
-    </section>
+    </Accordion>
   );
 }

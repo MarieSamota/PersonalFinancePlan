@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Segmented } from "../../ui/Segmented";
+import { Select } from "../../ui/Select";
+import { Switch } from "../../ui/Switch";
 import { Field } from "../../ui/Field";
 import { Dot } from "../../ui/Dot";
 import { Icon } from "../../ui/Icon";
@@ -52,12 +54,14 @@ export function RecordForm({
   categories,
   teams = [],
   teamsReady = false,
+  initialType = "expense",
+  onTypeChange,
   onSave,
   onCancel,
   submitLabel = "Сохранить",
 }) {
   const lostTeam = teamsReady && Boolean(record?.teamId) && !teams.some((t) => t.id === record.teamId);
-  const [type, setType] = useState(record?.type ?? "expense");
+  const [type, setType] = useState(record?.type ?? initialType);
   const [amount, setAmount] = useState(record ? Number(record.amount).toFixed(2).replace(".", ",") : "");
   const [category, setCategory] = useState(record?.category ?? "");
   const [custom, setCustom] = useState(false);
@@ -72,6 +76,7 @@ export function RecordForm({
   const amountId = useId();
   const categoryId = useId();
   const budgetId = useId();
+  const recurringId = useId();
 
   useEffect(() => {
     if (type !== "expense" || lostTeam) return;
@@ -95,8 +100,14 @@ export function RecordForm({
 
   function changeType(value) {
     setType(value);
+    onTypeChange?.(value);
     if (!custom && !names(value).includes(category)) setCategory("");
   }
+
+  const teamOptions = [
+    { value: null, label: "Личный", icon: "person" },
+    ...teams.map((t) => ({ value: t.id, label: t.title, icon: "people" })),
+  ];
 
   function pick(name) {
     setCustom(false);
@@ -151,7 +162,7 @@ export function RecordForm({
       <Segmented options={TYPES} value={type} onChange={changeType} wide label="Тип записи" />
 
       <div className="hist-amount-wrap">
-        <div className="hist-amount">
+        <div className={`hist-amount ${type}`}>
           <label className="field-label" htmlFor={amountId}>
             Сумма
           </label>
@@ -173,19 +184,21 @@ export function RecordForm({
             />
             <Rub />
           </div>
-          {left && (
-            <span className="hist-left">
-              {left.left >= 0 ? (
-                <>
-                  После записи по лимиту «{left.category}» останется <Money value={left.left} />
-                </>
-              ) : (
-                <>
-                  После записи лимит «{left.category}» будет превышен на <Money value={-left.left} />
-                </>
-              )}
-            </span>
-          )}
+          <div className="hist-left-slot">
+            {left && (
+              <span className="hist-left">
+                {left.left >= 0 ? (
+                  <>
+                    После записи по бюджету «{left.category}» останется <Money value={left.left} />
+                  </>
+                ) : (
+                  <>
+                    После записи бюджет «{left.category}» будет превышен на <Money value={-left.left} />
+                  </>
+                )}
+              </span>
+            )}
+          </div>
         </div>
         {errors.amount && (
           <span className="field-error" id={`${amountId}-error`}>
@@ -279,38 +292,33 @@ export function RecordForm({
         </Field>
       </div>
 
-      {type === "expense" && teams.length > 0 && (
+      <Switch id={recurringId} label="Повторять каждый месяц" checked={isRecurring} onChange={setIsRecurring} />
+
+      {teams.length > 0 && (
         <div className="field">
           <span className="field-label" id={budgetId}>
             Бюджет
           </span>
-          <div className="chips" role="radiogroup" aria-labelledby={budgetId}>
-            {[{ id: null, title: "Личный" }, ...teams].map((t) => (
-              <button
-                key={t.id ?? "personal"}
-                type="button"
-                role="radio"
-                className="chip"
-                aria-checked={teamId === t.id}
-                onClick={() => setTeamId(t.id)}
-              >
-                <Icon name={t.id ? "people" : "person"} size={16} />
-                {t.title}
-              </button>
-            ))}
-          </div>
-          {team && (
+          <Select
+            ariaLabelledby={budgetId}
+            value={type === "expense" ? teamId : null}
+            onChange={setTeamId}
+            options={
+              type === "expense"
+                ? teamOptions
+                : [{ value: null, label: "Личный (только для расходов)", icon: "person" }]
+            }
+            searchable={type === "expense" && teamOptions.length >= 6}
+            searchPlaceholder="Найти команду…"
+            disabled={type !== "expense"}
+          />
+          {type === "expense" && team && (
             <span className="hist-budget-note">
-              Расход попадёт в лимиты команды «{team.title}», его увидят все участники.
+              Расход попадёт в бюджеты команды «{team.title}», его увидят все участники.
             </span>
           )}
         </div>
       )}
-
-      <label className="hist-check">
-        <input type="checkbox" checked={isRecurring} onChange={(e) => setIsRecurring(e.target.checked)} />
-        Повторять каждый месяц
-      </label>
 
       {formError && (
         <p className="form-error" role="alert">

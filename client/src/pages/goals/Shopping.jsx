@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { addGoalItem, buyGoalItem, getErrorMessage, unbuyGoalItem, updateGoalItem } from "../../api";
 import { formatNumber, parseAmount } from "../../format";
+import { Accordion } from "../../ui/Accordion";
 import { Icon } from "../../ui/Icon";
 import { Money } from "../../ui/Money";
 import { personName } from "../../ui/people";
@@ -265,22 +266,15 @@ function AddItem({ goalId, onChange }) {
   );
 }
 
-export function Shopping({ goal, userId, onChange, onDelete }) {
+export function Shopping({ goal, userId, onChange, onDelete, defaultOpen = false }) {
   const bought = goal.items.filter((i) => i.boughtAmount !== null).length;
   const rest = goal.items
     .filter((i) => i.boughtAmount === null)
     .reduce((total, i) => total + (i.plannedAmount ?? 0), 0);
+  const meta = goal.items.length > 0 ? `куплено ${bought} из ${goal.items.length}` : "пусто";
 
   return (
-    <section className="card gl-shop">
-      <div className="card-head">
-        <h3 className="card-title">Что купить</h3>
-        {goal.items.length > 0 && (
-          <span className="caption muted">
-            куплено {bought} из {goal.items.length}
-          </span>
-        )}
-      </div>
+    <Accordion title="Что купить" meta={meta} defaultOpen={defaultOpen} className="gl-shop">
       {goal.items.length === 0 && <p className="muted">Список пока пуст</p>}
       <ul className="gl-shop-list">
         {goal.items.map((item) => (
@@ -301,6 +295,6 @@ export function Shopping({ goal, userId, onChange, onDelete }) {
         </div>
       )}
       <AddItem goalId={goal.id} onChange={onChange} />
-    </section>
+    </Accordion>
   );
 }

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { invalidateHomeScope, scopeFromUrl } from "./homeCache";
 
 const api = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL}/api`,
@@ -19,7 +20,14 @@ export function setUnauthorizedHandler(handler) {
 }
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = response.config?.method?.toLowerCase();
+    const url = response.config?.url ?? "";
+    if (method && method !== "get" && !url.startsWith("/auth/")) {
+      invalidateHomeScope(scopeFromUrl(url));
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401 && localStorage.getItem("token")) {
       localStorage.removeItem("token");

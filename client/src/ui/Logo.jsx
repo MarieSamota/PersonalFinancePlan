@@ -1,6 +1,6 @@
 import { useTheme } from "../hooks/useTheme";
 
-export function Wordmark({ height = 42 }) {
+export function Wordmark({ height = 56 }) {
   const { theme } = useTheme();
   return (
     <img
@@ -12,7 +12,7 @@ export function Wordmark({ height = 42 }) {
   );
 }
 
-export function JarMark({ height = 32 }) {
+export function JarMark({ height = 40 }) {
   const { theme } = useTheme();
   return (
     <img
@@ -27,8 +27,8 @@ export function JarMark({ height = 32 }) {
 export function Logo() {
   return (
     <span className="brand">
-      <JarMark height={32} />
-      <Wordmark height={42} />
+      <JarMark height={40} />
+      <Wordmark height={56} />
     </span>
   );
 }

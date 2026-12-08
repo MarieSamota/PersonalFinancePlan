@@ -82,7 +82,8 @@ export function GoalList({
 }) {
   return (
     <aside className="gl-aside">
-      <div className="gl-filters">
+      <div className="gl-aside-body">
+        <div className="gl-filters">
         <div className="gl-search">
           <Icon name="search" size={16} stroke={2.4} />
           <input
@@ -108,39 +109,42 @@ export function GoalList({
         )}
       </div>
       <h2 className="section-label gl-aside-label">Мои цели</h2>
-      {goals.map((goal) => (
-        <Link
-          key={goal.id}
-          to={`/goals/${goal.id}`}
-          className="gl-item"
-          style={goalVars(goal)}
-          aria-current={goal.id === selectedId ? "page" : undefined}
-        >
-          <span className="gl-item-top">
-            <span className="gl-item-name">
-              <span className="gl-dot" aria-hidden="true" />
-              {goal.title}
+      <div className="gl-list-scroll">
+        {goals.map((goal) => (
+          <Link
+            key={goal.id}
+            to={`/goals/${goal.id}`}
+            className="gl-item"
+            style={goalVars(goal)}
+            aria-current={goal.id === selectedId ? "page" : undefined}
+          >
+            <span className="gl-item-top">
+              <span className="gl-item-name">
+                <span className="gl-dot" aria-hidden="true" />
+                {goal.title}
+              </span>
+              <span className="tag gl-kind">
+                <Icon name={goal.isShared ? "people" : "person"} size={14} stroke={2.4} />
+                {goal.isShared ? "общая" : "личная"}
+              </span>
             </span>
-            <span className="tag gl-kind">
-              <Icon name={goal.isShared ? "people" : "person"} size={14} stroke={2.4} />
-              {goal.isShared ? "общая" : "личная"}
+            <Progress value={goal.progress} height={8} label={`Прогресс цели ${goal.title}`} />
+            <span className="gl-item-bottom">
+              <span className="money">
+                <Money value={goal.savedAmount} currency={false} /> из <Money value={goal.targetAmount} />
+              </span>
+              <span className="gl-item-status">{goalStatus(goal)}</span>
             </span>
-          </span>
-          <Progress value={goal.progress} height={8} label={`Прогресс цели ${goal.title}`} />
-          <span className="gl-item-bottom">
-            <span className="money">
-              <Money value={goal.savedAmount} currency={false} /> из <Money value={goal.targetAmount} />
-            </span>
-            <span className="gl-item-status">{goalStatus(goal)}</span>
-          </span>
-        </Link>
-      ))}
-      {goals.length < total && (
-        <button type="button" className="btn btn-secondary gl-load-more" disabled={loadingMore} onClick={onMore}>
-          {loadingMore ? "Загрузка…" : `Показать ещё (${total - goals.length})`}
-        </button>
-      )}
+          </Link>
+        ))}
+        {goals.length < total && (
+          <button type="button" className="btn btn-secondary gl-load-more" disabled={loadingMore} onClick={onMore}>
+            {loadingMore ? "Загрузка…" : `Показать ещё (${total - goals.length})`}
+          </button>
+        )}
+      </div>
       <JoinForm onJoin={onJoin} />
+      </div>
     </aside>
   );
 }

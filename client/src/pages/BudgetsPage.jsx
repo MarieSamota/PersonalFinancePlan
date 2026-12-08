@@ -6,7 +6,6 @@ import { useNotice } from "../hooks/useNotice";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { PageHead } from "../ui/PageHead";
 import { Icon } from "../ui/Icon";
-import { Money } from "../ui/Money";
 import { Skeleton } from "../ui/States";
 import { tileVar } from "../ui/colors";
 import { daysLeftInMonth, monthTitle, parseDay, plural, today } from "../format";
@@ -198,7 +197,6 @@ export function BudgetsPage() {
   const active = overview?.budgets.filter((b) => b.status === "active") ?? [];
   const upcoming = overview?.budgets.filter((b) => b.status === "upcoming") ?? [];
   const ended = overview?.budgets.filter((b) => b.status === "ended") ?? [];
-  const totals = overview?.totals;
   const owners = [{ id: null, title: "Мой" }, ...teams.filter((t) => t.role === "owner")];
   const editing = dialog?.type === "limit" && dialog.id ? overview?.budgets.find((b) => b.id === dialog.id) : null;
 
@@ -245,10 +243,9 @@ export function BudgetsPage() {
   }
 
   const tabs = [{ id: null, title: "Мои" }, ...teams];
-  const pct = totals?.limit ? Math.floor((totals.spent / totals.limit) * 100) : 0;
   const hint = team
-    ? `В эти лимиты попадают только расходы, отнесённые к команде «${team.title}». Лимиты и расходы команды видят все участники.`
-    : "Личные лимиты. Расход считается личным, если при записи не выбрана команда.";
+    ? `В эти бюджеты попадают только расходы, отнесённые к команде «${team.title}». Бюджеты и расходы команды видят все участники.`
+    : "Личные бюджеты. Расход считается личным, если при записи не выбрана команда.";
   const newLimit = () => setDialog({ type: "limit", id: null });
   const editLimit = canEdit ? (b) => setDialog({ type: "limit", id: b.id }) : null;
 
@@ -260,12 +257,12 @@ export function BudgetsPage() {
             <span className="btn-plus">
               <Icon name="plus" size={18} />
             </span>
-            Новый лимит
+            Новый бюджет
           </button>
         )}
       </PageHead>
 
-      <div className="bud-tabs" role="tablist" aria-label="Чьи лимиты">
+      <div className="bud-tabs" role="tablist" aria-label="Чьи бюджеты">
         {tabs.map((t) => (
           <button
             key={t.id ?? "mine"}
@@ -281,20 +278,15 @@ export function BudgetsPage() {
       </div>
 
       {loading && (
-        <div className="bud-main" aria-busy="true" aria-label="Лимиты загружаются">
+        <div className="bud-main" aria-busy="true" aria-label="Бюджеты загружаются">
           <div className="bud-content">
             <Skeleton height={56} />
-            <div className="bud-tiles">
-              <Skeleton height={124} />
-              <Skeleton height={124} />
-              <Skeleton height={124} />
-            </div>
             <div className="bud-grid">
               <Skeleton height={236} />
               <Skeleton height={236} />
               <Skeleton height={236} />
             </div>
-            <p className="muted bud-loading">Загрузка лимитов…</p>
+            <p className="muted bud-loading">Загрузка бюджетов…</p>
           </div>
           <div className="bud-aside">
             <Skeleton height={420} />
@@ -307,7 +299,7 @@ export function BudgetsPage() {
           <span className="bud-state-icon" style={{ background: tileVar("sand") }}>
             <Icon name="info" size={30} stroke={2.6} />
           </span>
-          <h2 className="bud-state-title">Не удалось загрузить лимиты</h2>
+          <h2 className="bud-state-title">Не удалось загрузить бюджеты</h2>
           <p className="muted bud-state-text">{error}</p>
           <button type="button" className="btn bud-submit" onClick={() => setReloadKey((k) => k + 1)}>
             <Icon name="repeat" size={18} stroke={2.4} />
@@ -331,48 +323,23 @@ export function BudgetsPage() {
                 <span className="bud-state-icon" style={{ background: tileVar("sage") }}>
                   <Icon name="target" size={30} stroke={2.2} />
                 </span>
-                <h2 className="bud-state-title">{canEdit ? "Лимитов пока нет" : "Лимиты команды задаёт создатель"}</h2>
+                <h2 className="bud-state-title">{canEdit ? "Бюджетов пока нет" : "Бюджеты команды задаёт создатель"}</h2>
                 <p className="muted bud-state-text">
                   {!canEdit
-                    ? "Когда создатель команды добавит лимит, он появится здесь."
+                    ? "Когда создатель команды добавит бюджет, он появится здесь."
                     : team
-                      ? "Лимит команды показывает, сколько участники вместе ещё могут потратить по категории."
-                      : "Лимит показывает, сколько ещё можно потратить по категории до конца периода."}
+                      ? "Бюджет команды показывает, сколько участники вместе ещё могут потратить по категории."
+                      : "Бюджет показывает, сколько ещё можно потратить по категории до конца периода."}
                 </p>
                 {canEdit && (
                   <button type="button" className="btn bud-submit" onClick={newLimit}>
                     <Icon name="plus" size={16} stroke={3} />
-                    Новый лимит
+                    Новый бюджет
                   </button>
                 )}
               </section>
             ) : (
               <>
-                <div className="bud-tiles">
-                  <div className="tile bud-tile" style={{ background: tileVar("fog") }}>
-                    <span className="bud-tile-label">Лимит на период</span>
-                    <span className="bud-tile-number">
-                      <Money value={totals.limit} />
-                    </span>
-                    <span className="bud-tile-note">
-                      {active.length} {plural(active.length, "лимит", "лимита", "лимитов")}
-                    </span>
-                  </div>
-                  <div className="tile bud-tile" style={{ background: tileVar("sand") }}>
-                    <span className="bud-tile-label">Потрачено</span>
-                    <span className="bud-tile-number">
-                      <Money value={totals.spent} />
-                    </span>
-                    <span className="bud-tile-note">{pct}% от лимитов</span>
-                  </div>
-                  <div className="tile bud-tile" style={{ background: tileVar("sage") }}>
-                    <span className="bud-tile-label">Осталось по лимитам</span>
-                    <span className="bud-tile-number">
-                      <Money value={totals.remaining} />
-                    </span>
-                    <span className="bud-tile-note">с учётом превышений</span>
-                  </div>
-                </div>
 
                 {active.length > 0 && (
                   <div className="bud-grid">
@@ -419,7 +386,7 @@ export function BudgetsPage() {
                   setDialog({
                     type: "confirm",
                     title: "Исключить участника?",
-                    text: `${member.email} больше не увидит лимиты и расходы команды «${team.title}».`,
+                    text: `${member.email} больше не увидит бюджеты и расходы команды «${team.title}».`,
                     action: "Исключить",
                     run: () => run(() => removeMember(team.id, member.id), refresh),
                   })
@@ -430,14 +397,14 @@ export function BudgetsPage() {
                       ? {
                           type: "confirm",
                           title: "Удалить команду?",
-                          text: `Команда «${team.title}» и её лимиты будут удалены у всех участников. Отменить удаление будет нельзя.`,
+                          text: `Команда «${team.title}» и её бюджеты будут удалены у всех участников. Отменить удаление будет нельзя.`,
                           action: "Удалить",
                           run: () => run(() => deleteTeam(team.id), () => openTab(null)),
                         }
                       : {
                           type: "confirm",
                           title: "Выйти из команды?",
-                          text: `Лимиты и расходы команды «${team.title}» перестанут быть видны.`,
+                          text: `Бюджеты и расходы команды «${team.title}» перестанут быть видны.`,
                           action: "Выйти",
                           run: () => run(() => removeMember(team.id, user.id), () => openTab(null)),
                         },
@@ -463,8 +430,8 @@ export function BudgetsPage() {
           onDelete={(budget) =>
             setDialog({
               type: "confirm",
-              title: "Удалить лимит?",
-              text: `Лимит «${budget.category}» будет удалён. Записи расходов останутся.`,
+              title: "Удалить бюджет?",
+              text: `Бюджет «${budget.category}» будет удалён. Записи расходов останутся.`,
               action: "Удалить",
               run: () => run(() => deleteBudget(budget.id), refresh),
             })

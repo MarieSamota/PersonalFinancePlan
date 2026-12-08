@@ -27,7 +27,7 @@
   --tile-moss: #b4c3b9;
   --tile-sand: #d9d2c3;
   --tile-stone: #e3e1d8;
-  --tile-rose: #dcc1bd;
+  --tile-rose: #e6d7d4;
   --tile-lilac: #c9c3d9;
   --tile-clay: #d7c4ae;
 
@@ -73,7 +73,7 @@
   --tile-moss: #202b27;
   --tile-sand: #2c2925;
   --tile-stone: #252929;
-  --tile-rose: #2e2526;
+  --tile-rose: #282223;
   --tile-lilac: #26242e;
   --tile-clay: #2d2722;
 
@@ -100,5 +100,5 @@
   --radius-input-small: 16px;
   --pill: 999px;
   --gap: 18px;
-  --content: 1440px;
+  --content: 1320px;
 }

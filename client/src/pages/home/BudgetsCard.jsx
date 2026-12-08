@@ -13,10 +13,10 @@ export function BudgetsCard({ budgets }) {
       <div className="card-head home-head">
         <h2 className="card-title">Бюджеты</h2>
         <Link className="card-link home-link" to="/budgets">
-          Все лимиты
+          Все бюджеты
         </Link>
       </div>
-      {active.length === 0 && <EmptyState title="Лимитов пока нет" />}
+      {active.length === 0 && <EmptyState title="Бюджетов пока нет" />}
       {active.map((budget) => {
         const color = categoryColor(budget.category);
         const spent = Number(budget.spent);
@@ -30,18 +30,18 @@ export function BudgetsCard({ budgets }) {
               </span>
               {budget.over ? (
                 <span className="home-budget-over">
-                  превышен на <Money value={spent - limit} currency={false} />
+                  превышен на <Money value={spent - limit} />
                 </span>
               ) : (
                 <span className="home-budget-sum">
-                  <Money value={spent} currency={false} /> из <Money value={limit} currency={false} />
+                  <Money value={spent} /> из <Money value={limit} />
                 </span>
               )}
             </div>
             <Progress
               value={(spent / limit) * 100}
               over={budget.over}
-              label={`${budget.category}: потрачено ${Math.floor((spent / limit) * 100)}% лимита`}
+              label={`${budget.category}: потрачено ${Math.floor((spent / limit) * 100)}% бюджета`}
             />
           </div>
         );

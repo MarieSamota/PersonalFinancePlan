@@ -19,7 +19,7 @@ export function TeamsCard({ teams, onOpen, onCreate, onJoin }) {
     <section className="card bud-side">
       <h2 className="bud-side-title">Команды</h2>
       <p className="muted bud-side-text">
-        Общие лимиты с соседями, друзьями или коллегами. Лимиты и расходы команды видят все её участники.
+        Общие бюджеты с соседями, друзьями или коллегами. Бюджеты и расходы команды видят все её участники.
       </p>
       {teams.length > 0 && (
         <ul className="bud-teams">
@@ -134,8 +134,8 @@ export function TeamCard({ team, userId, onRename, onRemove, onLeave }) {
       </div>
       <p className="bud-rule">
         {owner
-          ? "Лимиты команды создаёт и меняет только создатель. Участники видят лимиты и записывают в них расходы."
-          : "Лимиты команды задаёт создатель. Участники видят их и записывают в них расходы."}
+          ? "Бюджеты команды создаёт и меняет только создатель. Участники видят бюджеты и записывают в них расходы."
+          : "Бюджеты команды задаёт создатель. Участники видят их и записывают в них расходы."}
       </p>
       <button type="button" className="btn bud-leave" onClick={onLeave}>
         <Icon name={owner ? "trash" : "logout"} size={16} stroke={2.2} />

@@ -54,6 +54,7 @@ export function HistoryPage() {
   const [category, setCategory] = useState(null);
   const [month, setMonth] = useState(() => monthKey(today()));
   const [quickKey, setQuickKey] = useState(0);
+  const [quickType, setQuickType] = useState("expense");
   const [teams, setTeams] = useState([]);
   const [teamsReady, setTeamsReady] = useState(false);
   const debouncedSearch = useDebounce(search.trim(), 500);
@@ -238,7 +239,7 @@ export function HistoryPage() {
                 {incomeCount} {plural(incomeCount, "поступление", "поступления", "поступлений")}
               </span>
             </div>
-            <div className="tile hist-tile" style={{ background: tileVar("sand") }}>
+            <div className="tile hist-tile" style={{ background: tileVar("rose") }}>
               <span className="hist-tile-label">Расходы</span>
               <span className="hist-tile-number">
                 <Money value={-expense} />
@@ -267,12 +268,14 @@ export function HistoryPage() {
 
       <div className="hist-main">
         <div className="hist-side">
-          <Panel title="Быстро добавить" icon="plus" tone="moss">
+          <Panel title="Быстро добавить" icon="plus" tone={quickType === "income" ? "sage" : "rose"}>
             <div className="hist-quick">
               <RecordForm
                 key={quickKey}
                 categories={known}
                 teams={teams}
+                initialType={quickType}
+                onTypeChange={setQuickType}
                 submitLabel="Записать"
                 onSave={async (data) => {
                   const err = await saveRecord(null, data);

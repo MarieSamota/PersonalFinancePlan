@@ -48,7 +48,7 @@ export function UpcomingCard({ items, day }) {
                   <span className="home-upcoming-title">{item.description || item.category}</span>
                   <span className="home-upcoming-date">{formatDayShort(item.next)}</span>
                 </span>
-                <Money value={-Number(item.amount)} currency={false} className="home-upcoming-sum" />
+                <Money value={-Number(item.amount)} className="home-upcoming-sum" />
               </li>
             ))}
           </ul>

@@ -5,6 +5,8 @@ import { Icon } from "../../ui/Icon";
 import { Money } from "../../ui/Money";
 import { Rub } from "../../ui/Rub";
 import { Dot } from "../../ui/Dot";
+import { Select } from "../../ui/Select";
+import { Switch } from "../../ui/Switch";
 import { categoryColor, tileVar } from "../../ui/colors";
 import { amountError, monthTitle, parseAmount } from "../../format";
 import { PERIODS, currentMonth, periodExplain, periodLabel } from "./period";
@@ -58,6 +60,16 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
   for (let y = Math.min(thisYear, start[0]); y <= thisYear + 2; y++) years.push(y);
   const shownAmount = Number(amount.replace(/\s/g, "").replace(",", "."));
   const color = categoryColor(category || "—");
+  const ownerOptions = owners.map((o) => ({
+    value: o.id,
+    label: o.title,
+    icon: o.id === null ? "person" : "people",
+  }));
+  const monthOptions = Array.from({ length: 12 }, (_, i) => ({
+    value: i,
+    label: monthTitle(year, i).split(" ")[0],
+  }));
+  const yearOptions = years.map((y) => ({ value: y, label: String(y) }));
 
   function pick(name) {
     setCategory(name);
@@ -90,27 +102,21 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
   }
 
   return (
-    <Modal title={budget ? "Изменить лимит" : "Новый лимит"} onClose={onClose} width={600}>
+    <Modal title={budget ? "Изменить бюджет" : "Новый бюджет"} onClose={onClose} width={600}>
       <form className="bud-form" onSubmit={handleSubmit} noValidate>
         {!budget && owners.length > 1 && (
           <div className="field">
             <span className="field-label" id={`${ids}-owner`}>
-              Чей лимит
+              Чей бюджет
             </span>
-            <div className="segmented segmented-wide bud-owners" role="radiogroup" aria-labelledby={`${ids}-owner`}>
-              {owners.map((o) => (
-                <button
-                  key={o.id ?? "mine"}
-                  type="button"
-                  role="radio"
-                  aria-checked={owner === o.id}
-                  onClick={() => setOwner(o.id)}
-                >
-                  <Icon name={o.id === null ? "person" : "people"} size={16} stroke={2.2} />
-                  {o.title}
-                </button>
-              ))}
-            </div>
+            <Select
+              ariaLabelledby={`${ids}-owner`}
+              value={owner}
+              onChange={setOwner}
+              options={ownerOptions}
+              searchable={ownerOptions.length >= 6}
+              searchPlaceholder="Найти команду…"
+            />
             <span className="bud-hint">В списке только команды, где вы создатель.</span>
           </div>
         )}
@@ -150,7 +156,7 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
                   <Dot color={categoryColor(name)} />
                   <span className="bud-option-name">{name}</span>
                   {marks.includes(name) && name !== budget?.category && (
-                    <span className="bud-option-note">лимит уже есть</span>
+                    <span className="bud-option-note">бюджет уже есть</span>
                   )}
                 </button>
               ))}
@@ -195,7 +201,7 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
 
         <div className="field">
           <label className="field-label" htmlFor={`${ids}-sum`}>
-            Сумма лимита
+            Сумма бюджета
           </label>
           <span className="bud-amount" data-invalid={Boolean(errors.amount)}>
             <input
@@ -221,23 +227,15 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
         </div>
 
         <div className="bud-regular">
-          <label className="bud-switch-row">
-            Регулярный бюджет
-            <button
-              type="button"
-              role="switch"
-              className="bud-switch"
-              aria-checked={regular}
-              onClick={() => {
-                if (regular) setPeriodMonths(1);
-                setRegular(!regular);
-              }}
-            >
-              <span className="bud-switch-track">
-                <span className="bud-switch-knob" />
-              </span>
-            </button>
-          </label>
+          <Switch
+            id={`${ids}-regular`}
+            label="Регулярный бюджет"
+            checked={regular}
+            onChange={(next) => {
+              if (!next) setPeriodMonths(1);
+              setRegular(next);
+            }}
+          />
           {regular && (
             <div className="chips" role="radiogroup" aria-label="Период">
               {PERIODS.map((p) => (
@@ -261,30 +259,22 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
             {regular ? "Месяц начала" : "Месяц"}
           </span>
           <div className="bud-month">
-            <select
-              className="input bud-month-select"
-              aria-labelledby={`${ids}-month`}
+            <Select
+              className="bud-month-select"
+              ariaLabelledby={`${ids}-month`}
               value={month}
-              onChange={(e) => setMonth(Number(e.target.value))}
-            >
-              {Array.from({ length: 12 }, (_, i) => (
-                <option key={i} value={i}>
-                  {monthTitle(year, i).split(" ")[0]}
-                </option>
-              ))}
-            </select>
-            <select
-              className="input bud-year-select"
-              aria-label="Год"
+              onChange={setMonth}
+              options={monthOptions}
+              searchable={false}
+            />
+            <Select
+              className="bud-year-select"
+              ariaLabel="Год"
               value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+              onChange={setYear}
+              options={yearOptions}
+              searchable={false}
+            />
           </div>
         </div>
 
