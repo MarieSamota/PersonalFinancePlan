@@ -57,7 +57,6 @@ module.exports = (sequelize, DataTypes) => {
       plannedAmount: amountField(DataTypes, "plannedAmount", "Примерная цена"),
       addedById: {
         type: DataTypes.INTEGER,
-        allowNull: false,
       },
       boughtById: {
         type: DataTypes.INTEGER,

@@ -24,6 +24,7 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
   const [custom, setCustom] = useState(false);
   const [open, setOpen] = useState(false);
   const [names, setNames] = useState([]);
+  const [ready, setReady] = useState(Boolean(budget));
   const [amount, setAmount] = useState(budget ? Number(budget.limitAmount).toFixed(2).replace(".", ",") : "");
   const [regular, setRegular] = useState(budget?.isRecurring ?? true);
   const [periodMonths, setPeriodMonths] = useState(budget?.periodMonths ?? 1);
@@ -38,14 +39,17 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
     const controller = new AbortController();
     fetchItems(undefined, controller.signal)
       .then((response) => setNames(byCount(response.data)))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setReady(true);
+      });
     return () => controller.abort();
   }, []);
 
   const marks = owner === takenOwner ? taken : [];
   const list = [...new Set([...names, ...marks])];
   if (category && !custom && !list.includes(category)) list.unshift(category);
-  const showInput = custom || list.length === 0;
+  const showInput = custom || (ready && list.length === 0);
   const startMonth = `${year}-${String(month + 1).padStart(2, "0")}`;
   const shape = { isRecurring: regular, periodMonths, startMonth };
   const teamTitle = owners.find((o) => o.id === owner && o.id !== null)?.title;
@@ -176,6 +180,7 @@ export function LimitDialog({ budget, owners, owner: initialOwner, taken, takenO
               placeholder="Название категории"
               value={category}
               onChange={(e) => {
+                setCustom(true);
                 setCategory(e.target.value);
                 setErrors((x) => ({ ...x, category: undefined }));
               }}
