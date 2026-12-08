@@ -77,6 +77,12 @@
 
     npm run db:seed
 
+Для полного наполнения базы готовыми 13 подтверждёнными пользователями с историей 2025–2026 гг. (личные и командные бюджеты, общие и личные цели) можно выполнить:
+
+    npm run db:seed:demo
+
+Скрипт `scripts/seed_demo.js` очищает таблицы и создаёт демо-пользователей с нуля (пароль у каждого — часть email до `@`).
+
 Запустить сервер:
 
     npm run dev
@@ -376,7 +382,7 @@ upcoming – ещё не начался, ended – разовый закончи
 | `db` | `postgres:15-alpine` | только внутри сети Docker |
 | `pgadmin` | `dpage/pgadmin4` | 5050 |
 
-Миграции выполняются при старте `backend`, данные БД хранятся в томе `pgdata`. Если почта не настроена, ссылка на письмо в тестовом ящике Ethereal выводится в логи: `docker-compose logs backend`. Команда `docker-compose down` останавливает контейнеры и сохраняет данные, `docker-compose down -v` удаляет их вместе с томом.
+Миграции выполняются при старте `backend`, данные БД хранятся в томе `pgdata`. Для наполнения базы полным набором из 13 демо-пользователей выполните `docker compose exec backend npm run db:seed:demo`. Если почта не настроена, ссылка на письмо в тестовом ящике Ethereal выводится в логи: `docker-compose logs backend`. Команда `docker-compose down` останавливает контейнеры и сохраняет данные, `docker-compose down -v` удаляет их вместе с томом.
 
 Веб-интерфейс pgAdmin открывается на `http://localhost:5050`, вход по `PGADMIN_EMAIL` и `PGADMIN_PASSWORD`. Сервер базы уже добавлен в pgAdmin из файла `pgadmin/servers.json` (хост `db`, порт 5432, база `finance_plan`, пользователь `finance` – как в `.env.example`): при первом подключении pgAdmin спросит пароль – значение `DB_PASSWORD`.
 
