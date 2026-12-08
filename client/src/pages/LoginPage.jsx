@@ -46,6 +46,8 @@ function joinIds(...ids) {
   return ids.filter(Boolean).join(" ") || undefined;
 }
 
+const NEEDS_VERIFICATION = import.meta.env.VITE_EMAIL_VERIFICATION !== "off";
+
 export function LoginPage({ notice, onLogin }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
@@ -78,7 +80,7 @@ export function LoginPage({ notice, onLogin }) {
       setEmail(response.data.email);
       setPassword("");
       setMode("login");
-      setSentTo(response.data.email);
+      setSentTo(response.data);
     } catch (err) {
       setError({ text: getErrorMessage(err), fields: invalidFields(err) });
     }
@@ -186,14 +188,18 @@ export function LoginPage({ notice, onLogin }) {
             </button>
           </form>
 
-          <div className="notice login-notice" role="status">
-            <span className="notice-icon">{sentTo ? <Icon name="check" size={16} /> : "i"}</span>
-            <span>
-              {sentTo
-                ? `Ссылка для подтверждения отправлена на ${sentTo}. После подтверждения можно войти.`
-                : "Новый аккаунт нужно подтвердить: после регистрации на почту придёт ссылка."}
-            </span>
-          </div>
+          {(sentTo || NEEDS_VERIFICATION) && (
+            <div className="notice login-notice" role="status">
+              <span className="notice-icon">{sentTo ? <Icon name="check" size={16} /> : "i"}</span>
+              <span>
+                {!sentTo
+                  ? "Новый аккаунт нужно подтвердить: после регистрации на почту придёт ссылка."
+                  : sentTo.isVerified
+                    ? "Аккаунт создан, можно войти."
+                    : `Ссылка для подтверждения отправлена на ${sentTo.email}. После подтверждения можно войти.`}
+              </span>
+            </div>
+          )}
         </section>
       </div>
     </div>

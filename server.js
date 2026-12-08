@@ -25,7 +25,7 @@ app.set("io", io);
 
 initSocket(io);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 server.on("error", (err) => {
   const reason =
     err.code === "EADDRINUSE"
@@ -36,5 +36,9 @@ server.on("error", (err) => {
 });
 server.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
-  checkMailer();
+  if (process.env.EMAIL_VERIFICATION === "off") {
+    console.log("Подтверждение почты выключено: аккаунт готов к входу сразу после регистрации");
+  } else {
+    checkMailer();
+  }
 });

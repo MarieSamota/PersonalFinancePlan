@@ -31,14 +31,17 @@ async function register(req, res) {
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const emailVerificationToken = crypto.randomBytes(32).toString("hex");
+  const needsVerification = process.env.EMAIL_VERIFICATION !== "off";
+  const emailVerificationToken = needsVerification
+    ? crypto.randomBytes(32).toString("hex")
+    : null;
 
   let user;
   try {
     user = await User.create({
       email,
       passwordHash,
-      isVerified: false,
+      isVerified: !needsVerification,
       emailVerificationToken,
     });
   } catch (err) {
@@ -48,15 +51,17 @@ async function register(req, res) {
     throw err;
   }
 
-  try {
-    await sendVerificationEmail(email, emailVerificationToken);
-  } catch (err) {
-    console.error(`Не удалось отправить письмо на ${email}: ${err.message}`);
-    await user.destroy();
-    throw new HttpError(
-      503,
-      "Не удалось отправить письмо с подтверждением. Попробуйте позже",
-    );
+  if (needsVerification) {
+    try {
+      await sendVerificationEmail(email, emailVerificationToken);
+    } catch (err) {
+      console.error(`Не удалось отправить письмо на ${email}: ${err.message}`);
+      await user.destroy();
+      throw new HttpError(
+        503,
+        "Не удалось отправить письмо с подтверждением. Попробуйте позже",
+      );
+    }
   }
 
   res

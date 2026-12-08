@@ -15,6 +15,7 @@ const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || false);
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapi));
