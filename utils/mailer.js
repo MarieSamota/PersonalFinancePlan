@@ -219,4 +219,4 @@ async function sendVerificationEmail(email, token) {
   }
 }
 
-module.exports = { checkMailer, sendVerificationEmail, buildVerificationEmail };
+module.exports = { checkMailer, sendVerificationEmail, buildVerificationEmail, escapeHtml };
