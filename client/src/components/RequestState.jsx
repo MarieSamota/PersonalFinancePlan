@@ -1,13 +1,17 @@
+import { useLanguage } from '../contexts/LanguageContext.jsx'
+
 function RequestState({ loading, error, onRetry }) {
+  const { t } = useLanguage()
+
   if (loading) {
-    return <p className="muted">Загрузка...</p>
+    return <p className="muted">{t.loading}</p>
   }
 
   return (
     <div className="card center">
       <p>{error.message}</p>
       <button className="btn" type="button" onClick={onRetry}>
-        Повторить
+        {t.retry}
       </button>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sendJson } from '../api.js'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
 
 function cleanAmount(text) {
   let value = text.replace(',', '.').replace(/[^\d.]/g, '')
@@ -45,6 +46,7 @@ function errorTexts(error, fields) {
 }
 
 function AddForm({ path, fields, isMain, onAdded, onCancel }) {
+  const { t } = useLanguage()
   const [values, setValues] = useState({})
   const [personal, setPersonal] = useState('false')
   const [errors, setErrors] = useState([])
@@ -102,21 +104,21 @@ function AddForm({ path, fields, isMain, onAdded, onCancel }) {
       ))}
       {isMain ? (
         <div className="field">
-          <label htmlFor="personal">Доступ</label>
+          <label htmlFor="personal">{t.accessLabel}</label>
           <select id="personal" value={personal} onChange={(event) => setPersonal(event.target.value)}>
-            <option value="false">Общий</option>
-            <option value="true">Личный</option>
+            <option value="false">{t.accessShared}</option>
+            <option value="true">{t.accessPersonal}</option>
           </select>
         </div>
       ) : (
-        <p className="hint">Запись будет личной: её видят только владелец и главный пользователь</p>
+        <p className="hint">{t.personalHint}</p>
       )}
       <div className="actions">
         <button className="btn" type="submit" disabled={sending}>
-          Добавить
+          {t.addBtn}
         </button>
         <button className="btn btn-outline" type="button" onClick={onCancel}>
-          Отмена
+          {t.cancelBtn}
         </button>
       </div>
     </form>

@@ -5,6 +5,7 @@ const swaggerSpec = require("./docs/swagger");
 const transactionsRoutes = require("./routes/transactions.routes");
 const budgetsRoutes = require("./routes/budgets.routes");
 const goalsRoutes = require("./routes/goals.routes");
+const storageKeyRoutes = require("./routes/storageKey.routes");
 const pagesRoutes = require("./routes/pages.routes");
 const appRoutes = require("./routes/app.routes");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
@@ -40,6 +41,7 @@ app.use("/api", apiAuth, requireLog);
 app.use("/api/v1/transactions", transactionsRoutes);
 app.use("/api/v1/budgets", budgetsRoutes);
 app.use("/api/v1/goals", goalsRoutes);
+app.use("/api/v1/storage-key", storageKeyRoutes);
 
 app.use("/app", appRoutes);
 app.use("/", pagesRoutes);

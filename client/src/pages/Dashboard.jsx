@@ -4,6 +4,18 @@ import RequestState from '../components/RequestState.jsx'
 import AddForm from '../components/AddForm.jsx'
 import { getJson, sendJson } from '../api.js'
 import { userName } from '../auth.js'
+import { useAuth } from '../contexts/AuthContext.jsx'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
+import {
+  usePlanDispatch,
+  usePlanState,
+} from '../contexts/PlanContext.jsx'
+import {
+  clearPlan,
+  decrementPlanItem,
+  incrementPlanItem,
+  removePlanItem,
+} from '../contexts/planReducer.js'
 import { formatAmount, formatDate, formatMonth } from '../format.js'
 
 function totalCents(transactions, type) {
@@ -12,32 +24,25 @@ function totalCents(transactions, type) {
     .reduce((sum, t) => sum + Math.round(t.amount * 100), 0)
 }
 
-function ownerLabel(ownerId, user, [shared, personal]) {
+function planCents(items, type) {
+  return items
+    .filter((item) => item.type === type)
+    .reduce((sum, item) => sum + Math.round(item.amount * 100) * item.count, 0)
+}
+
+function ownerLabel(ownerId, user, language, [shared, personal]) {
   if (ownerId === null) {
     return shared
   }
   const owner = String(ownerId)
-  return owner === user ? personal : `${personal}, ${userName(owner)}`
+  return owner === user ? personal : `${personal}, ${userName(owner, language)}`
 }
-
-const GOAL_FIELDS = [
-  { name: 'title', label: 'Название', type: 'text' },
-  { name: 'targetAmount', label: 'Сколько накопить', type: 'amount' },
-  { name: 'savedAmount', label: 'Уже накоплено', type: 'amount' },
-  { name: 'deadline', label: 'Срок', type: 'date' },
-]
-
-const BUDGET_FIELDS = [
-  { name: 'category', label: 'Категория', type: 'text' },
-  { name: 'limitAmount', label: 'Лимит на месяц', type: 'amount' },
-  { name: 'month', label: 'Месяц', type: 'month' },
-]
 
 const GONE = 'Запись уже удалена другим пользователем, список обновлён'
 const CHANGED = 'Пока вы смотрели список, запись изменил другой пользователь. Список обновлён – проверьте и удалите ещё раз'
 
-function VersionTag({ marked, id }) {
-  return marked.has(id) ? <span className="tag version">Есть другая версия</span> : null
+function VersionTag({ marked, id, label }) {
+  return marked.has(id) ? <span className="tag version">{label}</span> : null
 }
 
 function canEdit(record, user) {
@@ -48,13 +53,13 @@ function percent(saved, target) {
   return Number(target) > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0
 }
 
-function Summary({ transactions }) {
+function Summary({ transactions, t }) {
   const income = totalCents(transactions, 'income')
   const expense = totalCents(transactions, 'expense')
   const tiles = [
-    ['Доходы', formatAmount(income / 100), 'sage'],
-    ['Расходы', formatAmount(expense / 100), 'sand'],
-    ['Остаток', formatAmount((income - expense) / 100), 'fog'],
+    [t.incomeTile, formatAmount(income / 100), 'sage'],
+    [t.expenseTile, formatAmount(expense / 100), 'sand'],
+    [t.balanceTile, formatAmount((income - expense) / 100), 'fog'],
   ]
 
   return (
@@ -69,9 +74,98 @@ function Summary({ transactions }) {
   )
 }
 
-function GoalList({ goals, user, error, onDelete, marked }) {
+function PlanFavoritesSection({ t }) {
+  const { items } = usePlanState()
+  const dispatch = usePlanDispatch()
+
+  const income = planCents(items, 'income')
+  const expense = planCents(items, 'expense')
+
+  return (
+    <>
+      <div className="section-top">
+        <h2 className="section-title">{t.planTitle}</h2>
+        {items.length > 0 && (
+          <button
+            className="btn btn-outline"
+            type="button"
+            onClick={() => dispatch(clearPlan())}
+          >
+            {t.planClear}
+          </button>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className="card muted">{t.planEmpty}</p>
+      ) : (
+        <div className="card">
+          <div className="info-rows">
+            {items.map((item) => {
+              const subtotal = (Math.round(item.amount * 100) * item.count) / 100
+              const sign = item.type === 'income' ? '+' : '-'
+              return (
+                <div className="info-row plan-row" key={item.id}>
+                  <span className="plan-main">
+                    <b>{item.title}</b>
+                    <span className="tag">{item.category}</span>
+                  </span>
+                  <span className="plan-controls">
+                    <button
+                      className="qty-btn"
+                      type="button"
+                      aria-label="-"
+                      onClick={() => dispatch(decrementPlanItem(item.id))}
+                    >
+                      −
+                    </button>
+                    <span className="qty-value">×{item.count}</span>
+                    <button
+                      className="qty-btn"
+                      type="button"
+                      aria-label="+"
+                      onClick={() => dispatch(incrementPlanItem(item.id))}
+                    >
+                      +
+                    </button>
+                    <span className={item.type}>
+                      {sign}
+                      {formatAmount(subtotal)}
+                    </span>
+                    <button
+                      className="btn-delete"
+                      type="button"
+                      onClick={() => dispatch(removePlanItem(item.id))}
+                    >
+                      {t.remove}
+                    </button>
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="tiles">
+            <div className="tile sage">
+              <div className="tile-label">{t.planIncome}</div>
+              <div className="tile-value">{formatAmount(income / 100)}</div>
+            </div>
+            <div className="tile sand">
+              <div className="tile-label">{t.planExpense}</div>
+              <div className="tile-value">{formatAmount(expense / 100)}</div>
+            </div>
+            <div className="tile fog">
+              <div className="tile-label">{t.planTotal}</div>
+              <div className="tile-value">{formatAmount((income - expense) / 100)}</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+function GoalList({ goals, user, language, t, error, onDelete, marked }) {
   if (goals.length === 0) {
-    return <p className="card muted">Целей пока нет.</p>
+    return <p className="card muted">{t.goalsEmpty}</p>
   }
 
   return (
@@ -84,11 +178,13 @@ function GoalList({ goals, user, error, onDelete, marked }) {
             <div className="goal-top">
               <span className="goal-title">
                 {goal.title}
-                <span className="tag">{ownerLabel(goal.ownerId, user, ['Общая', 'Личная'])}</span>
-                <VersionTag marked={marked} id={goal.id} />
+                <span className="tag">
+                  {ownerLabel(goal.ownerId, user, language, [t.sharedGoal, t.personalGoal])}
+                </span>
+                <VersionTag marked={marked} id={goal.id} label={t.otherVersion} />
               </span>
               <span className="goal-sum">
-                {formatAmount(goal.savedAmount)} из {formatAmount(goal.targetAmount)}
+                {formatAmount(goal.savedAmount)} {t.of} {formatAmount(goal.targetAmount)}
               </span>
             </div>
             <div className="bar">
@@ -96,11 +192,11 @@ function GoalList({ goals, user, error, onDelete, marked }) {
             </div>
             <div className="goal-note">
               <span>
-                {value}%, {goal.deadline ? `до ${formatDate(goal.deadline)}` : 'без срока'}
+                {value}%, {goal.deadline ? `${t.until} ${formatDate(goal.deadline)}` : t.noDeadline}
               </span>
               {canEdit(goal, user) && (
                 <button className="btn-delete" type="button" onClick={() => onDelete(goal)}>
-                  Удалить
+                  {t.remove}
                 </button>
               )}
             </div>
@@ -111,9 +207,9 @@ function GoalList({ goals, user, error, onDelete, marked }) {
   )
 }
 
-function BudgetList({ budgets, user, error, onDelete, marked }) {
+function BudgetList({ budgets, user, language, t, error, onDelete, marked }) {
   if (budgets.length === 0) {
-    return <p className="card muted">Бюджетов пока нет.</p>
+    return <p className="card muted">{t.budgetsEmpty}</p>
   }
   const withActions = budgets.some((budget) => canEdit(budget, user))
 
@@ -125,8 +221,10 @@ function BudgetList({ budgets, user, error, onDelete, marked }) {
           <div className="info-row" key={budget.id}>
             <span className="budget-name">
               {budget.category}
-              <span className="tag">{ownerLabel(budget.ownerId, user, ['Общий', 'Личный'])}</span>
-              <VersionTag marked={marked} id={budget.id} />
+              <span className="tag">
+                {ownerLabel(budget.ownerId, user, language, [t.sharedBudget, t.personalBudget])}
+              </span>
+              <VersionTag marked={marked} id={budget.id} label={t.otherVersion} />
             </span>
             <span className="budget-value">
               <span className="muted">{formatMonth(budget.month)}</span>
@@ -134,7 +232,7 @@ function BudgetList({ budgets, user, error, onDelete, marked }) {
               {withActions &&
                 (canEdit(budget, user) ? (
                   <button className="btn-delete" type="button" onClick={() => onDelete(budget)}>
-                    Удалить
+                    {t.remove}
                   </button>
                 ) : (
                   <span className="btn-delete" />
@@ -147,7 +245,7 @@ function BudgetList({ budgets, user, error, onDelete, marked }) {
   )
 }
 
-function Section({ title, noun, titleOf, path, fields, list, user, renderList }) {
+function Section({ title, noun, titleOf, path, fields, list, user, language, t, renderList }) {
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState(null)
@@ -200,7 +298,7 @@ function Section({ title, noun, titleOf, path, fields, list, user, renderList })
         <h2 className="section-title">{title}</h2>
         {!adding && (
           <button className="btn btn-outline" type="button" onClick={() => setAdding(true)}>
-            Добавить
+            {t.addBtn}
           </button>
         )}
       </div>
@@ -222,21 +320,21 @@ function Section({ title, noun, titleOf, path, fields, list, user, renderList })
         <div className="modal-backdrop">
           <div className="card modal" role="dialog" aria-modal="true">
             <h2 className="card-title">
-              Удалить {noun} «{titleOf(confirming.record)}»?
+              {t.deleteConfirmTitle} {noun} «{titleOf(confirming.record)}»?
             </h2>
             {confirming.editors.length > 0 && (
               <p className="muted">
                 Сейчас эту запись {confirming.editors.length > 1 ? 'изменяют' : 'изменяет'}{' '}
-                {confirming.editors.map((id) => userName(String(id))).join(', ')}. Несохранённые
+                {confirming.editors.map((id) => userName(String(id), language)).join(', ')}. Несохранённые
                 изменения не попадут в эту запись.
               </p>
             )}
             <div className="actions">
               <button className="btn btn-danger" type="button" onClick={remove}>
-                Удалить
+                {t.remove}
               </button>
               <button className="btn btn-outline" type="button" onClick={() => setConfirming(null)}>
-                Отмена
+                {t.cancelBtn}
               </button>
             </div>
           </div>
@@ -246,15 +344,30 @@ function Section({ title, noun, titleOf, path, fields, list, user, renderList })
   )
 }
 
-function Dashboard({ user }) {
+function Dashboard() {
+  const { user } = useAuth()
+  const { language, t } = useLanguage()
   const transactions = useApi('/transactions')
   const goals = useApi('/goals')
   const budgets = useApi('/budgets?sort=month')
 
+  const goalFields = [
+    { name: 'title', label: t.goalFields.title, type: 'text' },
+    { name: 'targetAmount', label: t.goalFields.targetAmount, type: 'amount' },
+    { name: 'savedAmount', label: t.goalFields.savedAmount, type: 'amount' },
+    { name: 'deadline', label: t.goalFields.deadline, type: 'date' },
+  ]
+
+  const budgetFields = [
+    { name: 'category', label: t.budgetFields.category, type: 'text' },
+    { name: 'limitAmount', label: t.budgetFields.limitAmount, type: 'amount' },
+    { name: 'month', label: t.budgetFields.month, type: 'month' },
+  ]
+
   return (
     <>
       <div className="page-top">
-        <h1>Личный кабинет</h1>
+        <h1>{t.dashboardTitle}</h1>
       </div>
       {transactions.loading || transactions.error ? (
         <RequestState
@@ -264,37 +377,53 @@ function Dashboard({ user }) {
         />
       ) : (
         <div className="card">
-          <h2 className="card-title">{userName(user)}</h2>
-          <p className="muted">Сводка по всем транзакциям плана</p>
-          <Summary transactions={transactions.data} />
+          <h2 className="card-title">{userName(user, language)}</h2>
+          <p className="muted">{t.summarySubtitle}</p>
+          <Summary transactions={transactions.data} t={t} />
         </div>
       )}
 
+      <PlanFavoritesSection t={t} />
+
       <Section
-        title="Цели"
-        noun="цель"
+        title={t.goalsTitle}
+        noun={t.goalNoun}
         titleOf={(goal) => goal.title}
         path="/goals"
-        fields={GOAL_FIELDS}
+        fields={goalFields}
         list={goals}
         user={user}
+        language={language}
+        t={t}
         renderList={(data, error, onDelete, marked) => (
-          <GoalList goals={data} user={user} error={error} onDelete={onDelete} marked={marked} />
+          <GoalList
+            goals={data}
+            user={user}
+            language={language}
+            t={t}
+            error={error}
+            onDelete={onDelete}
+            marked={marked}
+          />
         )}
       />
 
       <Section
-        title="Бюджеты"
-        noun="бюджет"
+        title={t.budgetsTitle}
+        noun={t.budgetNoun}
         titleOf={(budget) => budget.category}
         path="/budgets"
-        fields={BUDGET_FIELDS}
+        fields={budgetFields}
         list={budgets}
         user={user}
+        language={language}
+        t={t}
         renderList={(data, error, onDelete, marked) => (
           <BudgetList
             budgets={data}
             user={user}
+            language={language}
+            t={t}
             error={error}
             onDelete={onDelete}
             marked={marked}

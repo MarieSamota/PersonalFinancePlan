@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isUserId } from '../auth.js'
+import { useAuth } from '../contexts/AuthContext.jsx'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
 
-function Login({ onLogin }) {
+function Login() {
   const navigate = useNavigate()
+  const { login } = useAuth()
+  const { t } = useLanguage()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
 
@@ -11,26 +15,26 @@ function Login({ onLogin }) {
     event.preventDefault()
     const id = value.trim()
     if (id === '') {
-      setError('Введите номер пользователя')
+      setError(t.userIdRequired)
       return
     }
     if (!isUserId(id)) {
-      setError('Номер пользователя – целое число от 1 до 999999999')
+      setError(t.userIdInvalid)
       return
     }
-    onLogin(id)
+    login(id)
     navigate('/dashboard')
   }
 
   return (
     <>
       <div className="page-top">
-        <h1>Вход</h1>
+        <h1>{t.loginTitle}</h1>
       </div>
       <form className="card" onSubmit={handleSubmit} noValidate>
         {error && <p className="errors">{error}</p>}
         <div className="field">
-          <label htmlFor="user">Номер пользователя</label>
+          <label htmlFor="user">{t.userIdLabel}</label>
           <input
             id="user"
             type="text"
@@ -38,10 +42,10 @@ function Login({ onLogin }) {
             value={value}
             onChange={(event) => setValue(event.target.value)}
           />
-          <p className="hint">1 – главный пользователь, другие номера – участники плана</p>
+          <p className="hint">{t.userIdHint}</p>
         </div>
         <button className="btn" type="submit">
-          Войти
+          {t.loginBtn}
         </button>
       </form>
     </>
