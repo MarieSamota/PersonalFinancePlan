@@ -17,6 +17,21 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: finance
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: finance_plan_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U finance -d finance_plan_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,10 +42,23 @@ jobs:
           node-version: "22"
           cache: npm
 
-      - name: Verify backend syntax
+      - name: Install backend dependencies and verify syntax
         run: |
           npm ci --omit=dev
           find . -maxdepth 3 -name "*.js" -not -path "./node_modules/*" -not -path "./client/*" -exec node --check {} +
+
+      - name: Run migrations, seeds and backend tests
+        env:
+          DATABASE_URL: postgresql://finance:ci_test_password@localhost:5432/finance_plan_test
+          JWT_SECRET: ci_test_jwt_secret_123456
+          CLIENT_URL: http://localhost:5173
+          SERVER_URL: http://localhost:3000
+          EMAIL_VERIFICATION: "off"
+        run: |
+          npm run db:migrate
+          npm run db:seed
+          npm run db:seed:demo
+          node --test --test-reporter=spec tests/unit.test.js tests/api.integration.test.js
 
       - name: Lint and build frontend
         working-directory: client
