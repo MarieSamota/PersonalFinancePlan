@@ -4,6 +4,7 @@ const { Op, UniqueConstraintError } = require("sequelize");
 const db = require("../models/index");
 const { signToken } = require("../utils/jwt");
 const { sendVerificationEmail, escapeHtml } = require("../utils/mailer");
+const { favicon, jarLight, jarDark, wordLight, wordDark } = require("../utils/brandAssets");
 const HttpError = require("../utils/httpError");
 
 const { User } = db;
@@ -159,7 +160,7 @@ function buildVerifyPage({ ok, badge, title, message }) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${safeTitle} — Kupiika</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='7' y='4' width='14' height='4' rx='2' fill='%23c9d5b5' stroke='%232e3a40' stroke-width='1.8'/%3E%3Cpath d='M8 8.5h12l1.6 3.5c.4.9.6 1.9.6 2.9V21a4 4 0 0 1-4 4H9.8a4 4 0 0 1-4-4v-6.1c0-1 .2-2 .6-2.9L8 8.5Z' fill='%23f5f4f0' stroke='%232e3a40' stroke-width='1.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='17' r='3.2' fill='%23a9bccb' stroke='%232e3a40' stroke-width='1.6'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="${favicon}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" />
@@ -218,14 +219,29 @@ function buildVerifyPage({ ok, badge, title, message }) {
     box-shadow: 0 18px 40px -28px rgba(46, 58, 64, 0.28);
   }
   .brand {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    align-items: flex-start;
     justify-content: center;
-    gap: 10px;
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin-bottom: 20px;
+    gap: 11px;
+    margin-bottom: 22px;
+  }
+  .brand img {
+    display: block;
+    width: auto;
+  }
+  .brand-jar {
+    height: 40px;
+    margin-top: 2px;
+  }
+  .brand-word {
+    height: 56px;
+  }
+  .brand-dark {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    .brand-light { display: none; }
+    .brand-dark { display: flex; }
   }
   .badge {
     display: inline-flex;
@@ -271,13 +287,13 @@ function buildVerifyPage({ ok, badge, title, message }) {
 </head>
 <body>
   <main class="card">
-    <div class="brand">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <rect x="7" y="4" width="14" height="4" rx="2" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.8" />
-        <path d="M8 8.5h12l1.6 3.5c.4.9.6 1.9.6 2.9V21a4 4 0 0 1-4 4H9.8a4 4 0 0 1-4-4v-6.1c0-1 .2-2 .6-2.9L8 8.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-        <circle cx="14" cy="17" r="3.2" fill="#a9bccb" stroke="currentColor" stroke-width="1.6" />
-      </svg>
-      <span>Kupiika</span>
+    <div class="brand brand-light">
+      <img class="brand-jar" src="${jarLight}" alt="" />
+      <img class="brand-word" src="${wordLight}" alt="Kupiika" />
+    </div>
+    <div class="brand brand-dark">
+      <img class="brand-jar" src="${jarDark}" alt="" />
+      <img class="brand-word" src="${wordDark}" alt="Kupiika" />
     </div>
     <div class="${badgeClass}">${safeBadge}</div>
     <h1>${safeTitle}</h1>
