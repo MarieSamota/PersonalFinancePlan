@@ -1,0 +1,98 @@
+name: CI/CD (kursach)
+
+on:
+  push:
+    branches:
+      - kursach
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-kursach
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Verify backend syntax
+        run: |
+          npm ci --omit=dev
+          find . -maxdepth 3 -name "*.js" -not -path "./node_modules/*" -not -path "./client/*" -exec node --check {} +
+
+      - name: Lint and build frontend
+        working-directory: client
+        env:
+          VITE_API_URL: ""
+          VITE_EMAIL_VERIFICATION: ""
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Validate Docker Compose and build images
+        env:
+          DB_USER: finance
+          DB_PASSWORD: ci_dummy_password
+          DB_NAME: finance_plan
+          JWT_SECRET: ci_dummy_jwt_secret
+          PGADMIN_EMAIL: admin@example.com
+          PGADMIN_PASSWORD: ci_dummy_password
+        run: |
+          docker compose config -q
+          docker compose build backend frontend
+
+      - name: Deploy to VPS
+        if: github.repository == 'MarieSamota/PersonalFinancePlan'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEPLOY_HOST}" ] || [ -z "${DEPLOY_SSH_KEY}" ] || [ -z "${DEPLOY_KNOWN_HOSTS}" ]; then
+            echo "Deploy secrets are not configured; skipping deploy."
+            exit 0
+          fi
+
+          STAGE=$(mktemp -d)
+          SSH_DIR=$(mktemp -d)
+          cleanup() {
+            rm -rf "$STAGE" "$SSH_DIR"
+          }
+          trap cleanup EXIT
+
+          cp app.js server.js package.json package-lock.json "$STAGE/"
+          for dir in config controllers docs middleware migrations models routes scripts seeders socket utils validators node_modules; do
+            if [ -d "$dir" ]; then
+              cp -R "$dir" "$STAGE/$dir"
+            fi
+          done
+          mkdir -p "$STAGE/client"
+          cp -R client/dist "$STAGE/client/dist"
+
+          chmod 700 "$SSH_DIR"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$SSH_DIR/id_ed25519"
+          chmod 600 "$SSH_DIR/id_ed25519"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
+          chmod 644 "$SSH_DIR/known_hosts"
+
+          tar -C "$STAGE" -czf - . | ssh \
+            -i "$SSH_DIR/id_ed25519" \
+            -o UserKnownHostsFile="$SSH_DIR/known_hosts" \
+            -o StrictHostKeyChecking=yes \
+            -o IdentitiesOnly=yes \
+            -o ConnectTimeout=15 \
+            "root@${DEPLOY_HOST}"

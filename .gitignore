@@ -10,3 +10,24 @@ npm-debug.log*
 
 # Файлы конфигурации среды
 .env
+# Файлы среды и локальные секреты (примеры можно хранить в Git)
+.env.*
+!.env.example
+.envrc
+*.env
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Локальные данные, резервные копии и сборки
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+*.bak
+*.bak_*
+*.backup
+dist/

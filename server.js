@@ -34,8 +34,16 @@ server.on("error", (err) => {
   console.error(`Не удалось запустить сервер: ${reason}`);
   process.exit(1);
 });
-server.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+const SOCKET = process.env.APP_SOCKET;
+server.listen(SOCKET || PORT, () => {
+  if (SOCKET) {
+    const fs = require("fs");
+    if (process.env.WEB_GID) {
+      fs.chownSync(SOCKET, process.getuid(), Number(process.env.WEB_GID));
+    }
+    fs.chmodSync(SOCKET, 0o660);
+  }
+  console.log(SOCKET ? "Server running on a Unix socket" : `Server running on http://localhost:${PORT}`);
   if (process.env.EMAIL_VERIFICATION === "off") {
     console.log("Подтверждение почты выключено: аккаунт готов к входу сразу после регистрации");
   } else {
