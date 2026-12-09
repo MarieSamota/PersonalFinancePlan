@@ -194,8 +194,11 @@ describe("utils/mailer", () => {
   });
 
   it("sends verification payload over MAIL_BRIDGE_SOCKET", async (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kupiika-mail-test-"));
-    const sockPath = path.join(tmpDir, "bridge.sock");
+    const isWin = process.platform === "win32";
+    const tmpDir = isWin ? null : fs.mkdtempSync(path.join(os.tmpdir(), "kupiika-mail-test-"));
+    const sockPath = isWin
+      ? `\\\\.\\pipe\\kupiika-mail-test-${process.pid}-${Date.now()}`
+      : path.join(tmpDir, "bridge.sock");
     let received = null;
 
     const server = http.createServer((req, res) => {
@@ -220,7 +223,9 @@ describe("utils/mailer", () => {
         process.env.MAIL_BRIDGE_SOCKET = prevSock;
       }
       await new Promise((resolve) => server.close(resolve));
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      if (tmpDir) {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
     });
 
     await sendVerificationEmail("user@example.com", "a".repeat(64));
